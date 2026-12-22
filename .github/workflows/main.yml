@@ -25,6 +25,17 @@ jobs:
 
       - name: Check Python files
         run: python -m compileall -q .
+        
+      - name: Test Astra modules
+        run: |
+          python -c "from strategies import analyze_market"
+          python -c "from risk import calculate_position_size"
+          python -c "from backtest import run_backtest"
+          python -c "from multi_timeframe import analyze_all_timeframes"
+          python -c "from paper_trading import PaperTrading"
+          print('All Astra modules imported successfully!')
+
+        
 
       - name: Check WEEX connection
         run: |
