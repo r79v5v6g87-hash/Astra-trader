@@ -267,4 +267,3 @@ def analyze_market(df):
             float(take_profit) if take_profit is not None else None
         ),
         "reasons": reasons
-    }
