@@ -33,3 +33,6 @@ jobs:
       - name: Test Astra modules
         run: |
           python -c "from strategies import analyze_market; from risk import calculate_position_size; from backtest import run_backtest; from multi_timeframe import analyze_all_timeframes; from paper_trading import PaperTrading; print('All Astra modules imported successfully!')"
+
+      - name: Run Astra Trader AI
+        run: timeout 5m python -u bot.py
