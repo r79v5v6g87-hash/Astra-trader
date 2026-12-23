@@ -15,7 +15,7 @@ def add_indicators(df):
     low = df["low"]
     volume = df["volume"]
 
-    # Moving averages
+    # EMA
     for period in [9, 20, 50, 200]:
         df[f"ema_{period}"] = close.ewm(
             span=period, adjust=False
@@ -27,10 +27,11 @@ def add_indicators(df):
     loss = -delta.clip(upper=0)
 
     avg_gain = gain.ewm(
-        alpha=1/14, adjust=False, min_periods=14
+        alpha=1 / 14, adjust=False, min_periods=14
     ).mean()
+
     avg_loss = loss.ewm(
-        alpha=1/14, adjust=False, min_periods=14
+        alpha=1 / 14, adjust=False, min_periods=14
     ).mean()
 
     rs = avg_gain / avg_loss.replace(0, float("nan"))
@@ -40,6 +41,7 @@ def add_indicators(df):
     # MACD
     fast = close.ewm(span=12, adjust=False).mean()
     slow = close.ewm(span=26, adjust=False).mean()
+
     df["macd"] = fast - slow
     df["macd_signal"] = df["macd"].ewm(
         span=9, adjust=False
@@ -48,6 +50,7 @@ def add_indicators(df):
 
     # ATR
     previous_close = close.shift(1)
+
     tr = pd.concat([
         high - low,
         (high - previous_close).abs(),
@@ -55,7 +58,7 @@ def add_indicators(df):
     ], axis=1).max(axis=1)
 
     df["atr"] = tr.ewm(
-        alpha=1/14, adjust=False, min_periods=14
+        alpha=1 / 14, adjust=False, min_periods=14
     ).mean()
 
     # Bollinger Bands
@@ -66,7 +69,7 @@ def add_indicators(df):
     df["bb_upper"] = middle + 2 * deviation
     df["bb_lower"] = middle - 2 * deviation
 
-    # Volume analysis
+    # Volume
     df["volume_avg"] = volume.rolling(20).mean()
 
     # VWAP
@@ -78,7 +81,7 @@ def add_indicators(df):
         / cumulative_volume.replace(0, float("nan"))
     )
 
-    # Previous support and resistance
+    # Support and Resistance
     df["previous_high"] = high.shift(1).rolling(20).max()
     df["previous_low"] = low.shift(1).rolling(20).min()
 
@@ -86,7 +89,7 @@ def add_indicators(df):
 
 
 def detect_smc(df):
-    """Basic objective SMC-style pattern detection."""
+    """Basic Smart Money Concepts detection."""
     df = df.copy()
 
     # Fair Value Gaps
@@ -98,7 +101,7 @@ def detect_smc(df):
         df["high"] < df["low"].shift(2)
     )
 
-    # Liquidity sweeps
+    # Liquidity Sweeps
     previous_low = df["low"].shift(1).rolling(10).min()
     previous_high = df["high"].shift(1).rolling(10).max()
 
@@ -112,7 +115,7 @@ def detect_smc(df):
         & (df["close"] < previous_high)
     )
 
-    # Break of recent structure
+    # Break of Structure
     df["bullish_bos"] = (
         df["close"] > df["previous_high"]
     )
@@ -125,10 +128,7 @@ def detect_smc(df):
 
 
 def analyze_market(df):
-    """
-    Analyze a market and return a demo signal.
-    Input: DataFrame with open, high, low, close, volume.
-    """
+    """Analyze market and generate demo trading signals."""
 
     if df is None or len(df) < 210:
         return {
@@ -167,7 +167,7 @@ def analyze_market(df):
     sell = 0
     reasons = []
 
-    # EMA trend
+    # EMA Trend
     if last["ema_9"] > last["ema_20"] > last["ema_50"]:
         buy += 2
         reasons.append("Bullish EMA trend")
@@ -176,9 +176,10 @@ def analyze_market(df):
         sell += 2
         reasons.append("Bearish EMA trend")
 
-    # Long-term trend
+    # Long-term Trend
     if last["close"] > last["ema_200"]:
         buy += 1
+
     elif last["close"] < last["ema_200"]:
         sell += 1
 
@@ -194,23 +195,26 @@ def analyze_market(df):
     # MACD
     if last["macd"] > last["macd_signal"]:
         buy += 1
+
     elif last["macd"] < last["macd_signal"]:
         sell += 1
 
     # VWAP
     if last["close"] > last["vwap"]:
         buy += 1
+
     elif last["close"] < last["vwap"]:
         sell += 1
 
-    # Volume confirmation
+    # Volume Confirmation
     if last["volume"] > last["volume_avg"]:
         if last["close"] > last["open"]:
             buy += 1
+
         elif last["close"] < last["open"]:
             sell += 1
 
-    # Support and resistance breakout
+    # Market Structure
     if last["bullish_bos"]:
         buy += 2
         reasons.append("Bullish structure breakout")
@@ -219,7 +223,7 @@ def analyze_market(df):
         sell += 2
         reasons.append("Bearish structure breakout")
 
-    # Liquidity sweep
+    # Liquidity Sweeps
     if last["bullish_sweep"]:
         buy += 2
         reasons.append("Bullish liquidity sweep")
@@ -231,29 +235,54 @@ def analyze_market(df):
     # Fair Value Gap
     if last["bullish_fvg"]:
         buy += 1
+        reasons.append("Bullish Fair Value Gap")
 
     if last["bearish_fvg"]:
         sell += 1
+        reasons.append("Bearish Fair Value Gap")
 
-    # Avoid conflicting signals
+    # Signal Generation
     if buy >= 6 and buy >= sell + 2:
         signal = "BUY"
         score = buy
+
         stop_loss = last["close"] - (1.5 * last["atr"])
         take_profit = last["close"] + (3 * last["atr"])
 
     elif sell >= 6 and sell >= buy + 2:
         signal = "SELL"
         score = sell
+
         stop_loss = last["close"] + (1.5 * last["atr"])
         take_profit = last["close"] - (3 * last["atr"])
 
     else:
         signal = "WAIT"
         score = max(buy, sell)
+
         stop_loss = None
         take_profit = None
 
+    # Risk / Reward Calculation
+    if signal == "BUY":
+        risk = last["close"] - stop_loss
+        reward = take_profit - last["close"]
+
+    elif signal == "SELL":
+        risk = stop_loss - last["close"]
+        reward = last["close"] - take_profit
+
+    else:
+        risk = None
+        reward = None
+
+    risk_reward = (
+        round(float(reward / risk), 2)
+        if risk is not None and risk > 0
+        else None
+    )
+
+    # Final Analysis
     return {
         "signal": signal,
         "score": score,
@@ -266,4 +295,8 @@ def analyze_market(df):
         "take_profit": (
             float(take_profit) if take_profit is not None else None
         ),
+        "risk": float(risk) if risk is not None else None,
+        "reward": float(reward) if reward is not None else None,
+        "risk_reward": risk_reward,
         "reasons": reasons
+    }
