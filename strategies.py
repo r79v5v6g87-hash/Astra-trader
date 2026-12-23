@@ -1,14 +1,107 @@
 
 import pandas as pd
+import numpy as np
 
 
-def add_indicators(df):
-    """Calculate technical indicators from OHLCV candles."""
-    df = df.copy()
+# =========================================================
+# ASTRA TRADER AI - PROFESSIONAL STRATEGY ENGINE
+# DEMO / PAPER ANALYSIS ONLY
+# =========================================================
+
+MIN_CANDLES = 210
+PIVOT_LEFT = 3
+PIVOT_RIGHT = 3
+ATR_PERIOD = 14
+MAX_LEVELS = 150
+
+
+def empty_result(reason):
+    return {
+        "signal": "WAIT",
+        "score": 0,
+        "buy_score": 0,
+        "sell_score": 0,
+        "price": None,
+        "entry": None,
+        "stop_loss": None,
+        "take_profit": None,
+        "tp1": None,
+        "tp2": None,
+        "tp3": None,
+        "tp4": None,
+        "maximum_potential": None,
+        "risk": None,
+        "reward": None,
+        "risk_reward": None,
+        "tp1_rr": None,
+        "tp2_rr": None,
+        "tp3_rr": None,
+        "tp4_rr": None,
+        "maximum_rr": None,
+        "confidence": 0,
+        "reasons": [],
+        "warnings": [reason],
+        "market_structure": "UNKNOWN",
+        "trend": "NEUTRAL",
+        "bullish_fvg": False,
+        "bearish_fvg": False,
+        "bullish_sweep": False,
+        "bearish_sweep": False,
+        "bullish_bos": False,
+        "bearish_bos": False,
+        "bullish_choch": False,
+        "bearish_choch": False,
+        "bullish_order_block": False,
+        "bearish_order_block": False,
+        "targets": [],
+    }
+
+
+# =========================================================
+# DATA VALIDATION
+# =========================================================
+
+def prepare_data(df):
+    if df is None or not isinstance(df, pd.DataFrame):
+        raise ValueError("Invalid candle dataframe")
 
     required = ["open", "high", "low", "close", "volume"]
-    if not all(col in df.columns for col in required):
+
+    if not all(column in df.columns for column in required):
         raise ValueError("OHLCV columns are missing")
+
+    data = df.copy()
+
+    for column in required:
+        data[column] = pd.to_numeric(
+            data[column], errors="coerce"
+        )
+
+    data = data.replace(
+        [np.inf, -np.inf], np.nan
+    ).dropna(subset=required)
+
+    data = data.reset_index(drop=True)
+
+    if len(data) < MIN_CANDLES:
+        raise ValueError("Not enough valid candles")
+
+    if (
+        (data["close"] <= 0).any()
+        or (data["high"] < data["low"]).any()
+        or (data["volume"] < 0).any()
+    ):
+        raise ValueError("Invalid OHLCV values")
+
+    return data
+
+
+# =========================================================
+# TECHNICAL INDICATORS
+# =========================================================
+
+def add_indicators(df):
+    df = df.copy()
 
     close = df["close"]
     high = df["high"]
@@ -16,49 +109,84 @@ def add_indicators(df):
     volume = df["volume"]
 
     # EMA
-    for period in [9, 20, 50, 200]:
+    for period in [9, 20, 50, 100, 200]:
         df[f"ema_{period}"] = close.ewm(
-            span=period, adjust=False
+            span=period,
+            adjust=False
         ).mean()
 
     # RSI
     delta = close.diff()
+
     gain = delta.clip(lower=0)
     loss = -delta.clip(upper=0)
 
     avg_gain = gain.ewm(
-        alpha=1 / 14, adjust=False, min_periods=14
+        alpha=1 / 14,
+        adjust=False,
+        min_periods=14
     ).mean()
 
     avg_loss = loss.ewm(
-        alpha=1 / 14, adjust=False, min_periods=14
+        alpha=1 / 14,
+        adjust=False,
+        min_periods=14
     ).mean()
 
-    rs = avg_gain / avg_loss.replace(0, float("nan"))
+    rs = avg_gain / avg_loss.replace(0, np.nan)
+
     df["rsi"] = 100 - (100 / (1 + rs))
-    df.loc[avg_loss == 0, "rsi"] = 100
+
+    df.loc[
+        (avg_loss == 0) & (avg_gain > 0),
+        "rsi"
+    ] = 100
+
+    df.loc[
+        (avg_gain == 0) & (avg_loss > 0),
+        "rsi"
+    ] = 0
+
+    df.loc[
+        (avg_gain == 0) & (avg_loss == 0),
+        "rsi"
+    ] = 50
 
     # MACD
-    fast = close.ewm(span=12, adjust=False).mean()
-    slow = close.ewm(span=26, adjust=False).mean()
+    fast = close.ewm(
+        span=12, adjust=False
+    ).mean()
+
+    slow = close.ewm(
+        span=26, adjust=False
+    ).mean()
 
     df["macd"] = fast - slow
+
     df["macd_signal"] = df["macd"].ewm(
         span=9, adjust=False
     ).mean()
-    df["macd_hist"] = df["macd"] - df["macd_signal"]
+
+    df["macd_hist"] = (
+        df["macd"] - df["macd_signal"]
+    )
 
     # ATR
     previous_close = close.shift(1)
 
-    tr = pd.concat([
-        high - low,
-        (high - previous_close).abs(),
-        (low - previous_close).abs()
-    ], axis=1).max(axis=1)
+    tr = pd.concat(
+        [
+            high - low,
+            (high - previous_close).abs(),
+            (low - previous_close).abs()
+        ],
+        axis=1
+    ).max(axis=1)
 
     df["atr"] = tr.ewm(
-        alpha=1 / 14, adjust=False, min_periods=14
+        alpha=1 / ATR_PERIOD,
+        adjust=False,
+        min_periods=ATR_PERIOD
     ).mean()
 
     # Bollinger Bands
@@ -72,24 +200,135 @@ def add_indicators(df):
     # Volume
     df["volume_avg"] = volume.rolling(20).mean()
 
-    # VWAP
-    typical_price = (high + low + close) / 3
-    cumulative_volume = volume.cumsum()
-
-    df["vwap"] = (
-        (typical_price * volume).cumsum()
-        / cumulative_volume.replace(0, float("nan"))
+    df["volume_ratio"] = (
+        volume / df["volume_avg"].replace(0, np.nan)
     )
 
-    # Support and Resistance
-    df["previous_high"] = high.shift(1).rolling(20).max()
-    df["previous_low"] = low.shift(1).rolling(20).min()
+    # Rolling VWAP
+    typical_price = (high + low + close) / 3
+
+    price_volume = typical_price * volume
+
+    df["vwap"] = (
+        price_volume.rolling(100).sum()
+        / volume.rolling(100).sum().replace(0, np.nan)
+    )
+
+    # Previous support / resistance
+    df["previous_high"] = (
+        high.shift(1).rolling(20).max()
+    )
+
+    df["previous_low"] = (
+        low.shift(1).rolling(20).min()
+    )
+
+    # Candle strength
+    candle_range = (high - low).replace(0, np.nan)
+
+    df["body_ratio"] = (
+        (close - df["open"]).abs() / candle_range
+    )
+
+    df["close_position"] = (
+        (close - low) / candle_range
+    )
 
     return df
 
 
+# =========================================================
+# MARKET STRUCTURE - CONFIRMED PIVOTS
+# =========================================================
+
+def detect_market_structure(df):
+    df = df.copy()
+
+    window = PIVOT_LEFT + PIVOT_RIGHT + 1
+
+    rolling_high = df["high"].rolling(
+        window,
+        center=True
+    ).max()
+
+    rolling_low = df["low"].rolling(
+        window,
+        center=True
+    ).min()
+
+    # A pivot becomes available only after
+    # PIVOT_RIGHT candles have closed.
+
+    pivot_high = (
+        df["high"].eq(rolling_high)
+    )
+
+    pivot_low = (
+        df["low"].eq(rolling_low)
+    )
+
+    df["confirmed_swing_high"] = (
+        df["high"].where(pivot_high).shift(PIVOT_RIGHT)
+    )
+
+    df["confirmed_swing_low"] = (
+        df["low"].where(pivot_low).shift(PIVOT_RIGHT)
+    )
+
+    df["swing_high"] = (
+        df["confirmed_swing_high"].ffill()
+    )
+
+    df["swing_low"] = (
+        df["confirmed_swing_low"].ffill()
+    )
+
+    previous_high = df["swing_high"].shift(1)
+    previous_low = df["swing_low"].shift(1)
+
+    previous_close = df["close"].shift(1)
+
+    # Break of Structure
+    df["bullish_bos"] = (
+        (df["close"] > previous_high)
+        & (previous_close <= previous_high)
+        & previous_high.notna()
+    )
+
+    df["bearish_bos"] = (
+        (df["close"] < previous_low)
+        & (previous_close >= previous_low)
+        & previous_low.notna()
+    )
+
+    # Trend context
+    df["trend_up"] = (
+        (df["ema_50"] > df["ema_200"])
+        & (df["close"] > df["ema_50"])
+    )
+
+    df["trend_down"] = (
+        (df["ema_50"] < df["ema_200"])
+        & (df["close"] < df["ema_50"])
+    )
+
+    # CHoCH: opposite structural break
+    df["bullish_choch"] = (
+        df["bullish_bos"] & df["trend_down"].shift(1).fillna(False)
+    )
+
+    df["bearish_choch"] = (
+        df["bearish_bos"] & df["trend_up"].shift(1).fillna(False)
+    )
+
+    return df
+
+
+# =========================================================
+# SMART MONEY CONCEPTS
+# =========================================================
+
 def detect_smc(df):
-    """Basic Smart Money Concepts detection."""
     df = df.copy()
 
     # Fair Value Gaps
@@ -101,129 +340,344 @@ def detect_smc(df):
         df["high"] < df["low"].shift(2)
     )
 
-    # Liquidity Sweeps
-    previous_low = df["low"].shift(1).rolling(10).min()
-    previous_high = df["high"].shift(1).rolling(10).max()
+    df["bullish_fvg_low"] = np.where(
+        df["bullish_fvg"],
+        df["high"].shift(2),
+        np.nan
+    )
+
+    df["bullish_fvg_high"] = np.where(
+        df["bullish_fvg"],
+        df["low"],
+        np.nan
+    )
+
+    df["bearish_fvg_low"] = np.where(
+        df["bearish_fvg"],
+        df["high"],
+        np.nan
+    )
+
+    df["bearish_fvg_high"] = np.where(
+        df["bearish_fvg"],
+        df["low"].shift(2),
+        np.nan
+    )
+
+    # Liquidity sweeps
+    old_low = df["low"].shift(1).rolling(10).min()
+    old_high = df["high"].shift(1).rolling(10).max()
 
     df["bullish_sweep"] = (
-        (df["low"] < previous_low)
-        & (df["close"] > previous_low)
+        (df["low"] < old_low)
+        & (df["close"] > old_low)
     )
 
     df["bearish_sweep"] = (
-        (df["high"] > previous_high)
-        & (df["close"] < previous_high)
+        (df["high"] > old_high)
+        & (df["close"] < old_high)
     )
 
-    # Break of Structure
-    df["bullish_bos"] = (
-        df["close"] > df["previous_high"]
+    # Displacement
+    df["bullish_displacement"] = (
+        (df["close"] > df["open"])
+        & (df["body_ratio"] >= 0.60)
+        & (df["volume_ratio"] >= 1.0)
     )
 
-    df["bearish_bos"] = (
-        df["close"] < df["previous_low"]
+    df["bearish_displacement"] = (
+        (df["close"] < df["open"])
+        & (df["body_ratio"] >= 0.60)
+        & (df["volume_ratio"] >= 1.0)
     )
+
+    # Order Blocks: last opposite candle before BOS.
+    df["bullish_order_block"] = False
+    df["bearish_order_block"] = False
+
+    df["bullish_ob_low"] = np.nan
+    df["bullish_ob_high"] = np.nan
+
+    df["bearish_ob_low"] = np.nan
+    df["bearish_ob_high"] = np.nan
+
+    for i in range(12, len(df)):
+        if (
+            df.at[i, "bullish_bos"]
+            and df.at[i, "bullish_displacement"]
+        ):
+            for j in range(i - 1, max(-1, i - 13), -1):
+                if df.at[j, "close"] < df.at[j, "open"]:
+                    df.at[i, "bullish_order_block"] = True
+                    df.at[i, "bullish_ob_low"] = df.at[j, "low"]
+                    df.at[i, "bullish_ob_high"] = df.at[j, "high"]
+                    break
+
+        if (
+            df.at[i, "bearish_bos"]
+            and df.at[i, "bearish_displacement"]
+        ):
+            for j in range(i - 1, max(-1, i - 13), -1):
+                if df.at[j, "close"] > df.at[j, "open"]:
+                    df.at[i, "bearish_order_block"] = True
+                    df.at[i, "bearish_ob_low"] = df.at[j, "low"]
+                    df.at[i, "bearish_ob_high"] = df.at[j, "high"]
+                    break
 
     return df
 
 
+# =========================================================
+# TARGET CALCULATION
+# =========================================================
+
+def get_targets(df, direction, entry, stop_loss, atr):
+    risk = abs(entry - stop_loss)
+
+    if risk <= 0 or atr <= 0:
+        return []
+
+    if direction == "BUY":
+        raw_levels = (
+            df["confirmed_swing_high"]
+            .dropna()
+            .tail(MAX_LEVELS)
+            .tolist()
+        )
+
+        levels = sorted(set(
+            float(x) for x in raw_levels
+            if x > entry * 1.001
+        ))
+
+        # If no real resistance is available,
+        # use conservative ATR projections.
+        fallback = [
+            entry + atr * x
+            for x in [1.5, 2.5, 4.0, 6.0]
+        ]
+
+    else:
+        raw_levels = (
+            df["confirmed_swing_low"]
+            .dropna()
+            .tail(MAX_LEVELS)
+            .tolist()
+        )
+
+        levels = sorted(set(
+            float(x) for x in raw_levels
+            if x < entry * 0.999
+        ), reverse=True)
+
+        fallback = [
+            entry - atr * x
+            for x in [1.5, 2.5, 4.0, 6.0]
+        ]
+
+    # Use actual market levels first.
+    # ATR projections are used only when needed.
+    targets = levels[:4]
+
+    for target in fallback:
+        if len(targets) >= 4:
+            break
+
+        if direction == "BUY":
+            if target > entry and all(
+                abs(target - x) / entry > 0.002
+                for x in targets
+            ):
+                targets.append(target)
+        else:
+            if target < entry and all(
+                abs(target - x) / entry > 0.002
+                for x in targets
+            ):
+                targets.append(target)
+
+    targets = sorted(
+        targets,
+        reverse=(direction == "SELL")
+    )
+
+    result = []
+
+    for index, target in enumerate(targets[:4], start=1):
+        reward = (
+            target - entry
+            if direction == "BUY"
+            else entry - target
+        )
+
+        rr = reward / risk
+
+        result.append({
+            "name": f"TP{index}",
+            "price": float(target),
+            "risk_reward": round(float(rr), 2),
+            "type": (
+                "STRUCTURE"
+                if target in levels
+                else "ATR_PROJECTION"
+            )
+        })
+
+    return result
+
+
+# =========================================================
+# MAIN MARKET ANALYSIS
+# =========================================================
+
 def analyze_market(df):
-    """Analyze market and generate demo trading signals."""
+    try:
+        df = prepare_data(df)
+        df = add_indicators(df)
+        df = detect_market_structure(df)
+        df = detect_smc(df)
 
-    if df is None or len(df) < 210:
-        return {
-            "signal": "WAIT",
-            "score": 0,
-            "reason": "Not enough candle data"
-        }
-
-    df = add_indicators(df)
-    df = detect_smc(df)
+    except (ValueError, TypeError, KeyError) as error:
+        return empty_result(str(error))
 
     last = df.iloc[-1]
+    previous = df.iloc[-2]
 
-    values = [
+    required = [
         "ema_9", "ema_20", "ema_50", "ema_200",
         "rsi", "macd", "macd_signal", "atr",
-        "vwap", "volume_avg", "previous_high",
-        "previous_low"
+        "vwap", "volume_avg", "swing_high", "swing_low"
     ]
 
-    if last[values].isna().any():
-        return {
-            "signal": "WAIT",
-            "score": 0,
-            "reason": "Indicators are not ready"
-        }
+    if last[required].isna().any():
+        return empty_result("Indicators are not ready")
 
-    if last["close"] <= 0 or last["atr"] <= 0:
-        return {
-            "signal": "WAIT",
-            "score": 0,
-            "reason": "Invalid market data"
-        }
+    entry = float(last["close"])
+    atr = float(last["atr"])
+
+    if entry <= 0 or atr <= 0:
+        return empty_result("Invalid price or ATR")
 
     buy = 0
     sell = 0
     reasons = []
+    warnings = []
 
-    # EMA Trend
-    if last["ema_9"] > last["ema_20"] > last["ema_50"]:
+    # -----------------------------------------------------
+    # 1. EMA TREND
+    # -----------------------------------------------------
+
+    if (
+        last["ema_9"] > last["ema_20"] > last["ema_50"]
+    ):
         buy += 2
-        reasons.append("Bullish EMA trend")
+        reasons.append("Bullish EMA alignment")
 
-    elif last["ema_9"] < last["ema_20"] < last["ema_50"]:
+    elif (
+        last["ema_9"] < last["ema_20"] < last["ema_50"]
+    ):
         sell += 2
-        reasons.append("Bearish EMA trend")
+        reasons.append("Bearish EMA alignment")
 
-    # Long-term Trend
-    if last["close"] > last["ema_200"]:
-        buy += 1
-
-    elif last["close"] < last["ema_200"]:
-        sell += 1
-
-    # RSI
-    if 50 < last["rsi"] < 70:
-        buy += 1
-        reasons.append("Bullish RSI")
-
-    elif 30 < last["rsi"] < 50:
-        sell += 1
-        reasons.append("Bearish RSI")
-
-    # MACD
-    if last["macd"] > last["macd_signal"]:
-        buy += 1
-
-    elif last["macd"] < last["macd_signal"]:
-        sell += 1
-
-    # VWAP
-    if last["close"] > last["vwap"]:
-        buy += 1
-
-    elif last["close"] < last["vwap"]:
-        sell += 1
-
-    # Volume Confirmation
-    if last["volume"] > last["volume_avg"]:
-        if last["close"] > last["open"]:
-            buy += 1
-
-        elif last["close"] < last["open"]:
-            sell += 1
-
-    # Market Structure
-    if last["bullish_bos"]:
+    # Long-term trend
+    if entry > last["ema_200"]:
         buy += 2
-        reasons.append("Bullish structure breakout")
+        reasons.append("Price above EMA 200")
+
+    elif entry < last["ema_200"]:
+        sell += 2
+        reasons.append("Price below EMA 200")
+
+    # -----------------------------------------------------
+    # 2. RSI
+    # -----------------------------------------------------
+
+    if 50 < last["rsi"] < 68:
+        buy += 1
+        reasons.append("Bullish RSI momentum")
+
+    elif 32 < last["rsi"] < 50:
+        sell += 1
+        reasons.append("Bearish RSI momentum")
+
+    elif last["rsi"] >= 75:
+        warnings.append("RSI is overbought")
+
+    elif last["rsi"] <= 25:
+        warnings.append("RSI is oversold")
+
+    # -----------------------------------------------------
+    # 3. MACD
+    # -----------------------------------------------------
+
+    if (
+        last["macd"] > last["macd_signal"]
+        and last["macd_hist"] > previous["macd_hist"]
+    ):
+        buy += 1
+        reasons.append("MACD bullish momentum")
+
+    elif (
+        last["macd"] < last["macd_signal"]
+        and last["macd_hist"] < previous["macd_hist"]
+    ):
+        sell += 1
+        reasons.append("MACD bearish momentum")
+
+    # -----------------------------------------------------
+    # 4. VWAP
+    # -----------------------------------------------------
+
+    if entry > last["vwap"]:
+        buy += 1
+        reasons.append("Price above VWAP")
+
+    elif entry < last["vwap"]:
+        sell += 1
+        reasons.append("Price below VWAP")
+
+    # -----------------------------------------------------
+    # 5. VOLUME
+    # -----------------------------------------------------
+
+    if (
+        last["volume_ratio"] >= 1.3
+        and last["close"] > last["open"]
+    ):
+        buy += 1
+        reasons.append("Strong bullish volume")
+
+    elif (
+        last["volume_ratio"] >= 1.3
+        and last["close"] < last["open"]
+    ):
+        sell += 1
+        reasons.append("Strong bearish volume")
+
+    # -----------------------------------------------------
+    # 6. MARKET STRUCTURE
+    # -----------------------------------------------------
+
+    if last["bullish_bos"]:
+        buy += 3
+        reasons.append("Bullish Break of Structure")
 
     if last["bearish_bos"]:
-        sell += 2
-        reasons.append("Bearish structure breakout")
+        sell += 3
+        reasons.append("Bearish Break of Structure")
 
-    # Liquidity Sweeps
+    if last["bullish_choch"]:
+        buy += 2
+        reasons.append("Bullish Change of Character")
+
+    if last["bearish_choch"]:
+        sell += 2
+        reasons.append("Bearish Change of Character")
+
+    # -----------------------------------------------------
+    # 7. LIQUIDITY
+    # -----------------------------------------------------
+
     if last["bullish_sweep"]:
         buy += 2
         reasons.append("Bullish liquidity sweep")
@@ -232,7 +686,10 @@ def analyze_market(df):
         sell += 2
         reasons.append("Bearish liquidity sweep")
 
-    # Fair Value Gap
+    # -----------------------------------------------------
+    # 8. FAIR VALUE GAP
+    # -----------------------------------------------------
+
     if last["bullish_fvg"]:
         buy += 1
         reasons.append("Bullish Fair Value Gap")
@@ -241,62 +698,204 @@ def analyze_market(df):
         sell += 1
         reasons.append("Bearish Fair Value Gap")
 
-    # Signal Generation
-    if buy >= 6 and buy >= sell + 2:
+    # -----------------------------------------------------
+    # 9. ORDER BLOCK
+    # -----------------------------------------------------
+
+    if last["bullish_order_block"]:
+        buy += 2
+        reasons.append("Bullish Order Block")
+
+    if last["bearish_order_block"]:
+        sell += 2
+        reasons.append("Bearish Order Block")
+
+    # -----------------------------------------------------
+    # SIGNAL DECISION
+    # -----------------------------------------------------
+
+    signal = "WAIT"
+
+    if buy >= 8 and buy >= sell + 3:
         signal = "BUY"
-        score = buy
 
-        stop_loss = last["close"] - (1.5 * last["atr"])
-        take_profit = last["close"] + (3 * last["atr"])
-
-    elif sell >= 6 and sell >= buy + 2:
+    elif sell >= 8 and sell >= buy + 3:
         signal = "SELL"
-        score = sell
 
-        stop_loss = last["close"] + (1.5 * last["atr"])
-        take_profit = last["close"] - (3 * last["atr"])
+    score = max(buy, sell)
 
-    else:
-        signal = "WAIT"
-        score = max(buy, sell)
+    if signal == "WAIT":
+        return {
+            **empty_result("No sufficiently confirmed trading setup"),
+            "price": entry,
+            "score": score,
+            "buy_score": buy,
+            "sell_score": sell,
+            "reasons": reasons,
+            "warnings": warnings,
+            "trend": (
+                "BULLISH" if buy > sell
+                else "BEARISH" if sell > buy
+                else "NEUTRAL"
+            ),
+            "market_structure": "NO_CONFIRMED_BREAK",
+            "bullish_fvg": bool(last["bullish_fvg"]),
+            "bearish_fvg": bool(last["bearish_fvg"]),
+            "bullish_sweep": bool(last["bullish_sweep"]),
+            "bearish_sweep": bool(last["bearish_sweep"]),
+            "bullish_bos": bool(last["bullish_bos"]),
+            "bearish_bos": bool(last["bearish_bos"]),
+            "bullish_choch": bool(last["bullish_choch"]),
+            "bearish_choch": bool(last["bearish_choch"]),
+            "bullish_order_block": bool(last["bullish_order_block"]),
+            "bearish_order_block": bool(last["bearish_order_block"]),
+        }
 
-        stop_loss = None
-        take_profit = None
+    # -----------------------------------------------------
+    # STOP LOSS
+    # -----------------------------------------------------
 
-    # Risk / Reward Calculation
     if signal == "BUY":
-        risk = last["close"] - stop_loss
-        reward = take_profit - last["close"]
+        structural_stop = float(last["swing_low"])
 
-    elif signal == "SELL":
-        risk = stop_loss - last["close"]
-        reward = last["close"] - take_profit
+        stop_loss = (
+            structural_stop - atr * 0.25
+            if structural_stop < entry
+            else entry - atr * 1.5
+        )
+
+        if entry - stop_loss > atr * 3:
+            stop_loss = entry - atr * 1.5
 
     else:
-        risk = None
-        reward = None
+        structural_stop = float(last["swing_high"])
 
-    risk_reward = (
-        round(float(reward / risk), 2)
-        if risk is not None and risk > 0
-        else None
+        stop_loss = (
+            structural_stop + atr * 0.25
+            if structural_stop > entry
+            else entry + atr * 1.5
+        )
+
+        if stop_loss - entry > atr * 3:
+            stop_loss = entry + atr * 1.5
+
+    risk = abs(entry - stop_loss)
+
+    if risk <= 0:
+        return empty_result("Invalid stop loss")
+
+    # -----------------------------------------------------
+    # TAKE PROFIT TARGETS
+    # -----------------------------------------------------
+
+    targets = get_targets(
+        df,
+        signal,
+        entry,
+        stop_loss,
+        atr
     )
 
-    # Final Analysis
+    if not targets:
+        return empty_result("Unable to calculate targets")
+
+    target_prices = [
+        item["price"] for item in targets
+    ]
+
+    tp1 = target_prices[0] if len(target_prices) > 0 else None
+    tp2 = target_prices[1] if len(target_prices) > 1 else None
+    tp3 = target_prices[2] if len(target_prices) > 2 else None
+    tp4 = target_prices[3] if len(target_prices) > 3 else None
+
+    maximum_potential = target_prices[-1]
+
+    reward = abs(tp1 - entry)
+
+    risk_reward = reward / risk
+
+    # -----------------------------------------------------
+    # CONFIDENCE - INTERNAL SCORE, NOT WIN PROBABILITY
+    # -----------------------------------------------------
+
+    confidence = min(
+        95,
+        round(
+            (score / 18) * 100
+        )
+    )
+
+    if buy > 0 and sell > 0:
+        conflict = min(buy, sell) / max(buy, sell)
+
+        if conflict > 0.70:
+            warnings.append(
+                "Strong opposing market evidence"
+            )
+            confidence = max(0, confidence - 15)
+
+    # -----------------------------------------------------
+    # FINAL RESULT
+    # -----------------------------------------------------
+
     return {
         "signal": signal,
         "score": score,
         "buy_score": buy,
         "sell_score": sell,
-        "price": float(last["close"]),
-        "stop_loss": (
-            float(stop_loss) if stop_loss is not None else None
+
+        "price": entry,
+        "entry": entry,
+
+        "stop_loss": float(stop_loss),
+        "take_profit": float(tp1),
+
+        "tp1": float(tp1) if tp1 is not None else None,
+        "tp2": float(tp2) if tp2 is not None else None,
+        "tp3": float(tp3) if tp3 is not None else None,
+        "tp4": float(tp4) if tp4 is not None else None,
+
+        "maximum_potential": float(maximum_potential),
+
+        "risk": float(risk),
+        "reward": float(reward),
+        "risk_reward": round(float(risk_reward), 2),
+
+        "tp1_rr": targets[0]["risk_reward"] if len(targets) > 0 else None,
+        "tp2_rr": targets[1]["risk_reward"] if len(targets) > 1 else None,
+        "tp3_rr": targets[2]["risk_reward"] if len(targets) > 2 else None,
+        "tp4_rr": targets[3]["risk_reward"] if len(targets) > 3 else None,
+
+        "maximum_rr": targets[-1]["risk_reward"],
+
+        "confidence": confidence,
+        "reasons": reasons,
+        "warnings": warnings,
+
+        "market_structure": (
+            "BULLISH" if signal == "BUY" else "BEARISH"
         ),
-        "take_profit": (
-            float(take_profit) if take_profit is not None else None
+
+        "trend": (
+            "BULLISH" if last["trend_up"]
+            else "BEARISH" if last["trend_down"]
+            else "NEUTRAL"
         ),
-        "risk": float(risk) if risk is not None else None,
-        "reward": float(reward) if reward is not None else None,
-        "risk_reward": risk_reward,
-        "reasons": reasons
+
+        "bullish_fvg": bool(last["bullish_fvg"]),
+        "bearish_fvg": bool(last["bearish_fvg"]),
+
+        "bullish_sweep": bool(last["bullish_sweep"]),
+        "bearish_sweep": bool(last["bearish_sweep"]),
+
+        "bullish_bos": bool(last["bullish_bos"]),
+        "bearish_bos": bool(last["bearish_bos"]),
+
+        "bullish_choch": bool(last["bullish_choch"]),
+        "bearish_choch": bool(last["bearish_choch"]),
+
+        "bullish_order_block": bool(last["bullish_order_block"]),
+        "bearish_order_block": bool(last["bearish_order_block"]),
+
+        "targets": targets,
     }
