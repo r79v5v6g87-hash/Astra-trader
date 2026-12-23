@@ -23,7 +23,7 @@ MIN_VOLUME = 100000
 TIMEFRAME = "15m"
 CANDLE_LIMIT = 250
 
-SCAN_INTERVAL = 60
+SCAN_INTERVAL = 300
 
 
 # =====================================
@@ -129,6 +129,71 @@ def analyze_single_market(exchange, symbol):
 
 
 # =====================================
+# DISPLAY ANALYSIS AND TRADE LEVELS
+# =====================================
+
+def show_trade_plan(result):
+
+    if not result:
+        print("15m Analysis: Not available")
+        return
+
+    signal = result.get("signal", "WAIT")
+
+    entry = result.get("price")
+    stop_loss = result.get("stop_loss")
+    take_profit = result.get("take_profit")
+
+    print("\n========== ASTRA TRADE PLAN ==========")
+
+    print("15m Signal:", signal)
+
+    print("Entry Price:", entry if entry is not None else "N/A")
+
+    print("Stop Loss:", stop_loss if stop_loss is not None else "N/A")
+
+    print("Take Profit:", take_profit if take_profit is not None else "N/A")
+
+    # Calculate Risk / Reward
+    try:
+
+        entry = float(entry)
+        stop_loss = float(stop_loss)
+        take_profit = float(take_profit)
+
+        if signal == "BUY":
+
+            risk = entry - stop_loss
+            reward = take_profit - entry
+
+        elif signal == "SELL":
+
+            risk = stop_loss - entry
+            reward = entry - take_profit
+
+        else:
+
+            risk = 0
+            reward = 0
+
+        if risk > 0 and reward > 0:
+
+            rr = reward / risk
+
+            print("Risk / Reward: 1:{:.2f}".format(rr))
+
+        else:
+
+            print("Risk / Reward: N/A")
+
+    except (TypeError, ValueError):
+
+        print("Risk / Reward: N/A")
+
+    print("======================================\n")
+
+
+# =====================================
 # MAIN ASTRA ENGINE
 # =====================================
 
@@ -147,8 +212,10 @@ def run_bot():
 
     print("EXCHANGE: WEEX")
     print("MODE:", MODE)
-    print("CAPITAL:", paper.capital, "USDT")
+    print("CAPITAL:", CAPITAL, "USDT")
+    print("LEVERAGE TARGET: 50x")
     print("TIMEFRAMES: 5m / 15m / 1h / 4h")
+    print("SCAN INTERVAL:", SCAN_INTERVAL, "seconds")
 
     symbols = get_symbols(exchange)
 
@@ -164,12 +231,13 @@ def run_bot():
 
         prices = {}
 
-        # Get current prices for open demo trades
+        # Update open demo positions
         for trade in paper.open_trades:
 
             symbol = trade["symbol"]
 
             try:
+
                 price = get_current_price(
                     exchange,
                     symbol
@@ -179,9 +247,9 @@ def run_bot():
                     prices[symbol] = price
 
             except Exception as error:
+
                 print("Price error:", symbol, error)
 
-        # Update demo positions
         paper.update_prices(prices)
 
         # Scan selected markets
@@ -203,24 +271,36 @@ def run_bot():
                     symbol
                 )
 
-                print("Signal:", result["signal"])
+                print("MTF Signal:", result["signal"])
                 print("BUY votes:", result["buy_votes"])
                 print("SELL votes:", result["sell_votes"])
 
-                if result["signal"] == "WAIT":
-                    continue
-
-                # Confirm with 15m analysis
+                # 15m analysis
                 entry_signal = analyze_single_market(
                     exchange,
                     symbol
                 )
 
-                if not entry_signal:
+                # Display Entry, SL, TP and R:R
+                show_trade_plan(entry_signal)
+
+                if result["signal"] == "WAIT":
+
+                    print("MTF decision: WAIT. No trade.")
+
                     continue
 
+                if not entry_signal:
+
+                    print("15m analysis unavailable.")
+
+                    continue
+
+                # Confirm direction
                 if entry_signal["signal"] != result["signal"]:
+
                     print("Signal conflict. Skipping.")
+
                     continue
 
                 # Open demo position
@@ -233,7 +313,12 @@ def run_bot():
                 )
 
                 if opened:
+
                     print("DEMO POSITION CREATED:", symbol)
+
+                else:
+
+                    print("DEMO POSITION NOT OPENED:", symbol)
 
             except Exception as error:
 
@@ -252,7 +337,12 @@ def run_bot():
         show_dashboard(paper)
 
         print("\nScan completed.")
-        print("Next scan in", SCAN_INTERVAL, "seconds.")
+
+        print(
+            "Next scan in",
+            SCAN_INTERVAL,
+            "seconds."
+        )
 
         time.sleep(SCAN_INTERVAL)
 
@@ -264,10 +354,13 @@ def run_bot():
 if __name__ == "__main__":
 
     try:
+
         run_bot()
 
     except KeyboardInterrupt:
+
         print("\nAstra stopped by user.")
 
     except Exception as error:
+
         print("\nASTRA ERROR:", error)
