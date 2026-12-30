@@ -64,3 +64,14 @@ def send_market_alert(item):
 def send_market_brief(brief):
     from news_scanner import format_market_brief
     return send_text(format_market_brief(brief))
+
+def send_listing_alert(item):
+    lines = [
+        "<b>ASTRA — OFFICIAL BINANCE LISTING</b>",
+        "<b>{}</b>".format(html.escape(str(item.get("status", "LISTING ANNOUNCEMENT")))),
+        html.escape(str(item.get("title", "New listing notice"))),
+        "Published (UTC): {}".format(html.escape(str(item.get("published_at_utc") or "time unavailable"))),
+        '<a href="{}">Official Binance announcement</a>'.format(html.escape(str(item.get("url", "")), quote=True)),
+        "<i>Official announcement watch only. Listing news can trigger volatility; verify the exact asset, market and liquidity before acting.</i>"
+    ]
+    return send_text("\\n".join(lines))
