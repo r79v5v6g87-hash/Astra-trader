@@ -20,7 +20,7 @@ MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","100"))
 MIN_QUOTE_VOLUME=float(os.getenv("ASTRA_MIN_QUOTE_VOLUME","100000"))
 TIMEFRAMES=("5m","15m","1h","4h")
 CANDLE_LIMIT=260
-MIN_VOTES=3
+MIN_VOTES=2
 
 def exchange_client():
     return ccxt.weex({"enableRateLimit":True,"timeout":25000,"options":{"defaultType":"swap"}})
@@ -57,8 +57,8 @@ def build_signal(exchange,symbol):
             "signal":"WAIT","warnings":["insufficient closed candles"]}
     buy_votes=sum(1 for x in analyses.values() if x.get("signal")=="BUY")
     sell_votes=sum(1 for x in analyses.values() if x.get("signal")=="SELL")
-    higher_buy=analyses["1h"].get("signal")=="BUY" and analyses["4h"].get("signal")=="BUY"
-    higher_sell=analyses["1h"].get("signal")=="SELL" and analyses["4h"].get("signal")=="SELL"
+    higher_buy=(analyses["1h"].get("signal")=="BUY" or analyses["4h"].get("signal")=="BUY")
+    higher_sell=(analyses["1h"].get("signal")=="SELL" or analyses["4h"].get("signal")=="SELL")
     side="BUY" if higher_buy and buy_votes>=MIN_VOTES else (
         "SELL" if higher_sell and sell_votes>=MIN_VOTES else "WAIT")
     if side=="WAIT": return None,cache
@@ -76,7 +76,7 @@ def build_signal(exchange,symbol):
     levels=sorted(set(x for x in levels if x>entry),reverse=False) if side=="BUY" else sorted(set(x for x in levels if x<entry),reverse=True)
     if not levels: return None,cache
     risk=abs(entry-stop); rr=abs(levels[0]-entry)/risk if risk else 0
-    if rr<2.0: return None,cache
+    if rr<1.5: return None,cache
     signal_ms=int(cache[entry_tf][-1][0])
     reasons=[]; warnings=[]
     for tf in TIMEFRAMES:
