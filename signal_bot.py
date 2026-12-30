@@ -14,8 +14,8 @@ from market_watch import analyze_market_watch
 from telegram_notifier import send_signal, send_alpha_alert, send_market_alert, send_text
 
 QUOTE=os.getenv("ASTRA_QUOTE","USDT")
-MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","35"))
-MIN_QUOTE_VOLUME=float(os.getenv("ASTRA_MIN_QUOTE_VOLUME","250000"))
+MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","100"))
+MIN_QUOTE_VOLUME=float(os.getenv("ASTRA_MIN_QUOTE_VOLUME","100000"))
 TIMEFRAMES=("5m","15m","1h","4h")
 CANDLE_LIMIT=260
 MIN_VOTES=3
