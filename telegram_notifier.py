@@ -74,4 +74,4 @@ def send_listing_alert(item):
         '<a href="{}">Official Binance announcement</a>'.format(html.escape(str(item.get("url", "")), quote=True)),
         "<i>Official announcement watch only. Listing news can trigger volatility; verify the exact asset, market and liquidity before acting.</i>"
     ]
-    return send_text("\\n".join(lines))
+    return send_text("\n".join(lines))
