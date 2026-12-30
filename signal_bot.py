@@ -1,0 +1,138 @@
+"""Astra signal scanner. Public market data only; never places exchange orders."""
+import json
+import os
+import time
+from datetime import datetime, timezone
+
+import ccxt
+import pandas as pd
+
+from strategies import analyze_market
+from signal_journal import record_signal, update_outcomes, summary
+from intelligence_scanner import scan_alpha, load_verified_events
+
+QUOTE=os.getenv("ASTRA_QUOTE","USDT")
+MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","35"))
+MIN_QUOTE_VOLUME=float(os.getenv("ASTRA_MIN_QUOTE_VOLUME","250000"))
+TIMEFRAMES=("5m","15m","1h","4h")
+CANDLE_LIMIT=260
+MIN_VOTES=3
+
+def exchange_client():
+    return ccxt.weex({"enableRateLimit":True,"timeout":25000,"options":{"defaultType":"swap"}})
+
+def get_universe(exchange):
+    markets=exchange.load_markets()
+    tickers=exchange.fetch_tickers()
+    rows=[]
+    for symbol,market in markets.items():
+        if not (market.get("active") and market.get("swap") and market.get("linear")
+                and market.get("settle")==QUOTE): continue
+        ticker=tickers.get(symbol) or {}
+        try: volume=float(ticker.get("quoteVolume") or 0)
+        except (TypeError,ValueError): volume=0
+        if volume>=MIN_QUOTE_VOLUME: rows.append((symbol,volume))
+    rows.sort(key=lambda row:row[1],reverse=True)
+    return [symbol for symbol,_ in rows[:MAX_SYMBOLS]]
+
+def candles_df(exchange,symbol,timeframe):
+    raw=exchange.fetch_ohlcv(symbol,timeframe=timeframe,limit=CANDLE_LIMIT)
+    if not raw or len(raw)<212: return None,raw or []
+    closed=raw[:-1]
+    frame=pd.DataFrame(closed,columns=["timestamp","open","high","low","close","volume"])
+    for col in ("open","high","low","close","volume"):
+        frame[col]=pd.to_numeric(frame[col],errors="coerce")
+    frame=frame.dropna()
+    return (frame if len(frame)>=210 else None),closed
+
+def build_signal(exchange,symbol):
+    analyses={}; cache={}
+    for timeframe in TIMEFRAMES:
+        frame,raw=candles_df(exchange,symbol,timeframe); cache[timeframe]=raw
+        analyses[timeframe]=analyze_market(frame) if frame is not None else {
+            "signal":"WAIT","warnings":["insufficient closed candles"]}
+    buy_votes=sum(1 for x in analyses.values() if x.get("signal")=="BUY")
+    sell_votes=sum(1 for x in analyses.values() if x.get("signal")=="SELL")
+    higher_buy=analyses["1h"].get("signal")=="BUY" and analyses["4h"].get("signal")=="BUY"
+    higher_sell=analyses["1h"].get("signal")=="SELL" and analyses["4h"].get("signal")=="SELL"
+    side="BUY" if higher_buy and buy_votes>=MIN_VOTES else (
+        "SELL" if higher_sell and sell_votes>=MIN_VOTES else "WAIT")
+    if side=="WAIT": return None,cache
+    entry_tf=next((tf for tf in ("15m","5m") if analyses[tf].get("signal")==side),None)
+    if not entry_tf: return None,cache
+    base=analyses[entry_tf]
+    try: entry=float(base.get("price")); stop=float(base.get("stop_loss"))
+    except (TypeError,ValueError): return None,cache
+    if (side=="BUY" and not stop<entry) or (side=="SELL" and not stop>entry): return None,cache
+    raw_targets=base.get("targets") or []
+    levels=[]
+    for target in raw_targets[:4]:
+        try: levels.append(float(target["price"]))
+        except (KeyError,TypeError,ValueError): pass
+    levels=sorted(set(x for x in levels if x>entry),reverse=False) if side=="BUY" else sorted(set(x for x in levels if x<entry),reverse=True)
+    if not levels: return None,cache
+    risk=abs(entry-stop); rr=abs(levels[0]-entry)/risk if risk else 0
+    if rr<2.0: return None,cache
+    signal_ms=int(cache[entry_tf][-1][0])
+    reasons=[]; warnings=[]
+    for tf in TIMEFRAMES:
+        if analyses[tf].get("signal")==side:
+            reasons.extend(["{}: {}".format(tf,r) for r in analyses[tf].get("reasons",[])[:4]])
+        warnings.extend(["{}: {}".format(tf,w) for w in analyses[tf].get("warnings",[])[:3]])
+    signal={"symbol":symbol,"side":side,"entry_timeframe":entry_tf,"entry":entry,"stop_loss":stop,
+        "tp1":levels[0],"tp2":levels[1] if len(levels)>1 else None,
+        "tp3":levels[2] if len(levels)>2 else None,"tp4":levels[3] if len(levels)>3 else None,
+        "risk_reward_tp1":round(rr,2),
+        "score":int(sum(analyses[tf].get("score",0) or 0 for tf in TIMEFRAMES if analyses[tf].get("signal")==side)),
+        "confidence_label":"HIGH_CONFIRMATION" if max(buy_votes,sell_votes)==4 else "CONFIRMED",
+        "votes":{"buy":buy_votes,"sell":sell_votes},"reasons":reasons,"warnings":warnings,
+        "signal_candle":str(signal_ms),"signal_candle_ms":signal_ms,
+        "created_at":datetime.now(timezone.utc).isoformat()}
+    return signal,cache
+
+def print_signal(s):
+    print("\n"+"="*68)
+    print("{}  {}  [{}]".format(s["symbol"],s["side"],s["confidence_label"]))
+    print("Entry ({}): {:.10g}".format(s["entry_timeframe"],s["entry"]))
+    print("Stop Loss: {:.10g}".format(s["stop_loss"]))
+    for n in range(1,5):
+        value=s.get("tp{}".format(n))
+        if value is not None: print("TP{}: {:.10g}".format(n,value))
+    print("TP1 R:R = 1:{:.2f} | BUY votes {} / SELL votes {}".format(
+        s["risk_reward_tp1"],s["votes"]["buy"],s["votes"]["sell"]))
+    print("Reasons: "+"; ".join(s["reasons"][:8]))
+    if s["warnings"]: print("Warnings: "+"; ".join(s["warnings"][:6]))
+    print("MANUAL REVIEW ONLY — NO ORDERS SENT.")
+    print("="*68)
+
+def main():
+    print("ASTRA TRADER AI — SIGNAL MODE — NO LIVE ORDERS",flush=True)
+    exchange=exchange_client()
+    symbols=get_universe(exchange)
+    print("WEEX USDT perpetual markets selected: {}".format(len(symbols)))
+    found=0
+    for index,symbol in enumerate(symbols,1):
+        print("[{}/{}] {}".format(index,len(symbols),symbol),flush=True)
+        try:
+            signal,cache=build_signal(exchange,symbol)
+            if cache.get("15m"): update_outcomes(symbol,cache["15m"])
+            if signal:
+                print_signal(signal)
+                if record_signal(signal): found+=1
+        except Exception as error:
+            print("Analysis error {}: {}: {}".format(symbol,type(error).__name__,error))
+        time.sleep(0.15)
+    print("\nNew confirmed signals recorded: {}".format(found))
+    try:
+        alpha=scan_alpha(limit=100)
+        print("\nBINANCE ALPHA WATCHLIST (screening only)")
+        for item in alpha[:15]: print(json.dumps(item,ensure_ascii=False))
+    except Exception as error:
+        print("Binance Alpha unavailable: {}: {}".format(type(error).__name__,error))
+    events=load_verified_events()
+    print("Verified TGE/unlock watchlist entries: {}".format(len(events)))
+    for event in events: print(json.dumps(event,ensure_ascii=False))
+    print("Journal performance: "+json.dumps(summary()))
+    print("Scan complete. No exchange orders were placed.")
+
+if __name__=="__main__": main()
