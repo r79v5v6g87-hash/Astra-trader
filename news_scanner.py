@@ -100,6 +100,6 @@ def format_market_brief(brief):
         title=html.escape(item["title"])
         lines.append('• <a href="{}">{}</a> — {} ({})'.format(html.escape(item["link"], quote=True),title,item["source"],item["tone"]))
     if not n["headlines"]: lines.append("No clear high-impact headline found in recent feeds.")
-    if brief["errors"]: lines.append("<i>Partial market data: {}</i>".format(html.escape("; ".join(brief["errors"]))))
+    if brief.get("errors"): lines.append("<i>Partial market data: {}</i>".format(html.escape("; ".join(brief["errors"]))))
     lines.append("<i>Context only, not a prediction. Check funding, liquidity and risk.</i>")
     return "\n".join(lines)
