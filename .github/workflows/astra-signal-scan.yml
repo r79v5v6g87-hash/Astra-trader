@@ -6,6 +6,7 @@ on:
     - cron: "*/15 * * * *"
   push:
     branches:
+      - main
       - astra-intelligence-v1
 
 permissions:
