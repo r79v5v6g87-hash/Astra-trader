@@ -1,5 +1,9 @@
 """Telegram notifications; bot credentials are read only from environment."""
-import html,json,os,urllib.parse,urllib.request
+import html
+import json
+import os
+import urllib.parse
+import urllib.request
 
 def send_text(text):
     token=os.getenv("TELEGRAM_BOT_TOKEN","").strip()
@@ -32,6 +36,32 @@ def send_signal(s):
     lines.append("<i>Manual review only. No orders placed. Verify liquidity, spread and news.</i>")
     return send_text("\n".join(lines))
 
+def send_signal_update(event):
+    """Send one milestone/terminal update for a previously issued signal."""
+    kind = str(event.get("kind", "UPDATE"))
+    symbol = html.escape(str(event.get("symbol", "?")))
+    side = "LONG 🟢" if event.get("side") == "BUY" else "SHORT 🔴"
+    if kind.startswith("TP"):
+        heading = "🎯 ASTRA — {} HIT".format(html.escape(kind))
+        lines = [heading, "<b>{}</b> | {}".format(symbol, side),
+                 "Target: <code>{:.10g}</code>".format(float(event.get("target", 0))),
+                 "Entry: <code>{:.10g}</code>".format(float(event.get("entry", 0))),
+                 "Reached targets: {}".format(", ".join("TP{}".format(x) for x in event.get("reached_targets", []))),
+                 "Signal remains under monitoring for the next target / SL."]
+    elif kind == "STOPPED":
+        lines = ["<b>⚠️ ASTRA — STOP LOSS HIT</b>", "<b>{}</b> | {}".format(symbol, side),
+                 "SL: <code>{:.10g}</code>".format(float(event.get("price", event.get("stop_loss", 0)))),
+                 "Targets reached before SL: {}".format(", ".join("TP{}".format(x) for x in event.get("targets_already_hit", [])) or "None"),
+                 "Signal monitoring closed."]
+    elif kind == "EXPIRED":
+        lines = ["<b>⌛ ASTRA — SIGNAL EXPIRED</b>", "<b>{}</b> | {}".format(symbol, side),
+                 "Validity window elapsed; no further monitoring for this signal."]
+    else:
+        lines = ["<b>⚠️ ASTRA — AMBIGUOUS RESULT</b>", "<b>{}</b> | {}".format(symbol, side),
+                 html.escape(str(event.get("note", "SL and TP were both touched in one candle; sequence is unknown."))),
+                 "Not counted as a win or loss."]
+    return send_text("\n".join(lines))
+
 def send_alpha_alert(item):
     status=item.get("status")
     title="BINANCE ALPHA — {}".format(status)
@@ -59,7 +89,6 @@ def send_market_alert(item):
     for warning in item.get("warnings") or []:
         lines.append("<i>{}</i>".format(html.escape(str(warning))))
     return send_text("\n".join(lines))
-
 
 def send_market_brief(brief):
     from news_scanner import format_market_brief
