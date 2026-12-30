@@ -36,11 +36,11 @@ def send_alpha_alert(item):
     status=item.get("status")
     title="BINANCE ALPHA — {}".format(status)
     lines=["<b>{}</b>".format(title),"<b>{}</b> ({})".format(html.escape(str(item.get("name") or item.get("symbol") or "?")),html.escape(str(item.get("symbol") or "?"))),
-      "24h change: {}%".format(item.get("change_24h_pct")),"24h volume: {}".format(item.get("volume_24h")),
+      "Decision: <b>{}</b>".format("BUY CANDIDATE — REVIEW" if item.get("verdict")=="RESEARCH_BUY_CANDIDATE" else "DO NOT BUY NOW"),"24h change: {}%".format(item.get("change_24h_pct")),"24h volume: {}".format(item.get("volume_24h")),
       "Liquidity: {}".format(item.get("liquidity")),"Screen score: {}".format(item.get("score"))]
     warnings=item.get("warnings") or []
     if warnings: lines.append("<b>Risk flags</b>\n"+"\n".join("• "+html.escape(str(x)) for x in warnings[:5]))
-    lines.append("<i>Watchlist alert only — not an entry signal. Check contract and liquidity.</i>")
+    lines.append("<i>Rule-based screening only, not financial advice or a guaranteed entry. Verify contract, chart, liquidity and unlock risk.</i>")
     return send_text("\n".join(lines))
 
 def send_market_alert(item):
