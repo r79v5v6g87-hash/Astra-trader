@@ -149,18 +149,39 @@ def main():
         print("\nBINANCE ALPHA WATCHLIST (screening only)")
         alert_path="data/alerted_alpha.json"
         try:
-            with open(alert_path,encoding="utf-8") as handle: alerted=set(json.load(handle))
-        except (OSError,ValueError): alerted=set()
+            with open(alert_path,encoding="utf-8") as handle:
+                saved=json.load(handle)
+            alerted=saved if isinstance(saved,dict) else {}
+        except (OSError,ValueError):
+            alerted={}
         for item in alpha[:15]: print(json.dumps(item,ensure_ascii=False))
+        # Notify only stronger, liquid, not-yet-extended Alpha candidates.
+        # One token/status alert per 24h; never flood Telegram with risk-only entries.
+        now=time.time()
+        cooldown_seconds=24*60*60
+        max_alpha_alerts=int(os.getenv("ASTRA_MAX_ALPHA_ALERTS_PER_SCAN","5"))
         new_alerts=[]
         for item in alpha:
-            if item.get("status") not in ("ALPHA_WATCH","HIGH_RISK_WATCH"): continue
-            key="{}:{}:{}".format(item.get("token_id"),item.get("status"),item.get("change_24h_pct"))
-            if key not in alerted:
-                if send_alpha_alert(item):
-                    alerted.add(key); new_alerts.append(key)
+            if item.get("status") != "ALPHA_WATCH": continue
+            change=item.get("change_24h_pct")
+            volume=item.get("volume_24h") or 0
+            liquidity=item.get("liquidity") or 0
+            if change is None or not (3 <= change <= 18): continue
+            if volume < 100000 or liquidity < 250000 or item.get("score",0) < 5: continue
+            token_key=str(item.get("token_id") or item.get("symbol") or "")
+            if not token_key: continue
+            key=token_key+":ALPHA_WATCH"
+            last_sent=float(alerted.get(key,0) or 0)
+            if now-last_sent < cooldown_seconds: continue
+            if send_alpha_alert(item):
+                alerted[key]=now
+                new_alerts.append(key)
+                if len(new_alerts) >= max_alpha_alerts: break
+        # Keep state compact while retaining a 30-day deduplication window.
+        alerted={key:stamp for key,stamp in alerted.items()
+                 if isinstance(stamp,(int,float)) and now-stamp < 30*24*60*60}
         os.makedirs("data",exist_ok=True)
-        with open(alert_path,"w",encoding="utf-8") as handle: json.dump(sorted(alerted),handle)
+        with open(alert_path,"w",encoding="utf-8") as handle: json.dump(alerted,handle)
         print("New Alpha Telegram alerts: {}".format(len(new_alerts)))
     except Exception as error:
         print("Binance Alpha unavailable: {}: {}".format(type(error).__name__,error))
