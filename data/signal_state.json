@@ -29,114 +29,11 @@
       "signal_candle_ms": 1798647900000,
       "created_at": "2026-12-30T16:32:37.781685+00:00",
       "id": "MANA/USDT:USDT:BUY:1798647900000",
-      "status": "ACTIVE"
-    },
-    "BEAMX/USDT:USDT:SELL:1798653600000": {
-      "symbol": "BEAMX/USDT:USDT",
-      "side": "SELL",
-      "entry_timeframe": "15m",
-      "entry": 0.003339,
-      "stop_loss": 0.0033580369334603394,
-      "tp1": 0.003304,
-      "tp2": 0.003287,
-      "tp3": 0.00326,
-      "tp4": 0.003236,
-      "risk_reward_tp1": 1.84,
-      "score": 8,
-      "confidence_label": "SMC_PRICE_ACTION_SETUP",
-      "votes": {
-        "buy": 0,
-        "sell": 1
-      },
-      "reasons": [
-        "15m: Volume expansion confirms the candle",
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bearish Break of Structure",
-        "15m: Bearish Fair Value Gap",
-        "15m: Bearish Order Block",
-        "15m: Bearish displacement"
-      ],
-      "warnings": [
-        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
-      ],
-      "signal_candle": "1798653600000",
-      "signal_candle_ms": 1798653600000,
-      "created_at": "2026-12-30T18:28:18.536779+00:00",
-      "id": "BEAMX/USDT:USDT:SELL:1798653600000",
-      "status": "ACTIVE"
-    },
-    "DOGE/USDT:USDT:SELL:1798662300000": {
-      "symbol": "DOGE/USDT:USDT",
-      "side": "SELL",
-      "entry_timeframe": "5m",
-      "entry": 0.04579,
-      "stop_loss": 0.04584764470521342,
-      "tp1": 0.0457,
-      "tp2": 0.04569,
-      "tp3": 0.04562,
-      "tp4": 0.04534,
-      "risk_reward_tp1": 1.56,
-      "score": 6,
-      "confidence_label": "SMC_PRICE_ACTION_SETUP",
-      "votes": {
-        "buy": 0,
-        "sell": 1
-      },
-      "reasons": [
-        "5m: Price is below EMA200 (context only)",
-        "5m: Bearish liquidity sweep",
-        "5m: Bearish engulfing price action",
-        "5m: Bearish rejection candle"
-      ],
-      "warnings": [
-        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
-      ],
-      "signal_candle": "1798662300000",
-      "signal_candle_ms": 1798662599999,
-      "created_at": "2026-12-30T20:30:11.168707+00:00",
-      "id": "DOGE/USDT:USDT:SELL:1798662300000",
-      "status": "TP3",
+      "status": "TP1",
       "reached_targets": [
-        1,
-        2,
-        3
+        1
       ],
-      "last_target_price": 0.04562
-    },
-    "BTW/USDT:USDT:BUY:1798665600000": {
-      "symbol": "BTW/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "5m",
-      "entry": 0.3821,
-      "stop_loss": 0.37578030045668254,
-      "tp1": 0.3939,
-      "tp2": 0.4221,
-      "tp3": 0.4244,
-      "tp4": 0.4292,
-      "risk_reward_tp1": 1.87,
-      "score": 10,
-      "confidence_label": "SMC_PRICE_ACTION_SETUP",
-      "votes": {
-        "buy": 1,
-        "sell": 1
-      },
-      "reasons": [
-        "5m: Price is below EMA200 (context only)",
-        "5m: Bullish Break of Structure",
-        "5m: Bullish Change of Character",
-        "5m: Bullish Fair Value Gap",
-        "5m: Bullish Order Block",
-        "5m: Bullish displacement"
-      ],
-      "warnings": [
-        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
-      ],
-      "signal_candle": "1798665600000",
-      "signal_candle_ms": 1798665899999,
-      "created_at": "2026-12-30T21:26:54.436203+00:00",
-      "id": "BTW/USDT:USDT:BUY:1798665600000",
-      "status": "ACTIVE",
-      "reached_targets": []
+      "last_target_price": 0.045
     },
     "MANA/USDT:USDT:BUY:1798665600000": {
       "symbol": "MANA/USDT:USDT",
@@ -200,6 +97,41 @@
       "signal_candle_ms": 1798665299999,
       "created_at": "2026-12-30T21:27:52.357976+00:00",
       "id": "RED/USDT:USDT:SELL:1798664400000",
+      "status": "ACTIVE",
+      "reached_targets": []
+    },
+    "UNITREE/USDT:USDT:BUY:1798668000000": {
+      "symbol": "UNITREE/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 99.22,
+      "stop_loss": 98.96563727963928,
+      "tp1": 99.85,
+      "tp2": 100.09,
+      "tp3": 100.1,
+      "tp4": 100.11,
+      "risk_reward_tp1": 2.48,
+      "score": 11,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 1,
+        "sell": 0
+      },
+      "reasons": [
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bullish Break of Structure",
+        "15m: Bullish Change of Character",
+        "15m: Bullish Order Block",
+        "15m: Bullish engulfing price action",
+        "15m: Bullish displacement"
+      ],
+      "warnings": [
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798668000000",
+      "signal_candle_ms": 1798668899999,
+      "created_at": "2026-12-30T22:29:14.869224+00:00",
+      "id": "UNITREE/USDT:USDT:BUY:1798668000000",
       "status": "ACTIVE",
       "reached_targets": []
     }
@@ -659,6 +591,122 @@
       "exit_price": 99.16582295775495,
       "closed_at": "2026-12-30T21:28:13.096832+00:00",
       "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "BEAMX/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "15m",
+      "entry": 0.003339,
+      "stop_loss": 0.0033580369334603394,
+      "tp1": 0.003304,
+      "tp2": 0.003287,
+      "tp3": 0.00326,
+      "tp4": 0.003236,
+      "risk_reward_tp1": 1.84,
+      "score": 8,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 0,
+        "sell": 1
+      },
+      "reasons": [
+        "15m: Volume expansion confirms the candle",
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bearish Break of Structure",
+        "15m: Bearish Fair Value Gap",
+        "15m: Bearish Order Block",
+        "15m: Bearish displacement"
+      ],
+      "warnings": [
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798653600000",
+      "signal_candle_ms": 1798653600000,
+      "created_at": "2026-12-30T18:28:18.536779+00:00",
+      "id": "BEAMX/USDT:USDT:SELL:1798653600000",
+      "status": "STOPPED",
+      "exit_price": 0.0033580369334603394,
+      "closed_at": "2026-12-30T22:27:51.544729+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "BTW/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "5m",
+      "entry": 0.3821,
+      "stop_loss": 0.37578030045668254,
+      "tp1": 0.3939,
+      "tp2": 0.4221,
+      "tp3": 0.4244,
+      "tp4": 0.4292,
+      "risk_reward_tp1": 1.87,
+      "score": 10,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 1,
+        "sell": 1
+      },
+      "reasons": [
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bullish Break of Structure",
+        "5m: Bullish Change of Character",
+        "5m: Bullish Fair Value Gap",
+        "5m: Bullish Order Block",
+        "5m: Bullish displacement"
+      ],
+      "warnings": [
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798665600000",
+      "signal_candle_ms": 1798665899999,
+      "created_at": "2026-12-30T21:26:54.436203+00:00",
+      "id": "BTW/USDT:USDT:BUY:1798665600000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 0.37578030045668254,
+      "closed_at": "2026-12-30T22:27:55.375855+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "DOGE/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "5m",
+      "entry": 0.04579,
+      "stop_loss": 0.04584764470521342,
+      "tp1": 0.0457,
+      "tp2": 0.04569,
+      "tp3": 0.04562,
+      "tp4": 0.04534,
+      "risk_reward_tp1": 1.56,
+      "score": 6,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 0,
+        "sell": 1
+      },
+      "reasons": [
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bearish liquidity sweep",
+        "5m: Bearish engulfing price action",
+        "5m: Bearish rejection candle"
+      ],
+      "warnings": [
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798662300000",
+      "signal_candle_ms": 1798662599999,
+      "created_at": "2026-12-30T20:30:11.168707+00:00",
+      "id": "DOGE/USDT:USDT:SELL:1798662300000",
+      "status": "STOPPED",
+      "reached_targets": [
+        1,
+        2,
+        3
+      ],
+      "last_target_price": 0.04562,
+      "exit_price": 0.04584764470521342,
+      "closed_at": "2026-12-30T22:28:02.355891+00:00",
+      "outcome": "STOP_AFTER_TP"
     }
   ],
   "pending_notifications": {}
