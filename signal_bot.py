@@ -11,8 +11,9 @@ from strategies import analyze_market
 from signal_journal import record_signal, update_outcomes, summary
 from intelligence_scanner import scan_alpha, load_verified_events
 from market_watch import analyze_market_watch
-from telegram_notifier import send_signal, send_alpha_alert, send_market_alert, send_text, send_market_brief
-from news_scanner import market_brief\nfrom listing_scanner import fetch_listing_announcements, is_recent_listing
+from telegram_notifier import send_signal, send_alpha_alert, send_market_alert, send_text, send_market_brief, send_listing_alert
+from news_scanner import market_brief
+from listing_scanner import fetch_listing_announcements, is_recent_listing
 
 QUOTE=os.getenv("ASTRA_QUOTE","USDT")
 MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","100"))
@@ -94,7 +95,8 @@ def build_signal(exchange,symbol):
     return signal,cache
 
 def print_signal(s):
-    print("\n"+"="*68)
+    print("
+"+"="*68)
     print("{}  {}  [{}]".format(s["symbol"],s["side"],s["confidence_label"]))
     print("Entry ({}): {:.10g}".format(s["entry_timeframe"],s["entry"]))
     print("Stop Loss: {:.10g}".format(s["stop_loss"]))
@@ -162,11 +164,13 @@ def main():
     os.makedirs("data",exist_ok=True)
     with open(market_state_path,"w",encoding="utf-8") as handle:
         json.dump(sorted(alerted_market),handle)
-    print("\nNew confirmed signals recorded: {}".format(found))
+    print("
+New confirmed signals recorded: {}".format(found))
     print("New pump/dump market alerts sent: {}".format(market_alerts))
     try:
         alpha=scan_alpha(limit=5000)
-        print("\nBINANCE ALPHA WATCHLIST (screening only)")
+        print("
+BINANCE ALPHA WATCHLIST (screening only)")
         alert_path="data/alerted_alpha.json"
         try:
             with open(alert_path,encoding="utf-8") as handle:
@@ -247,7 +251,11 @@ def main():
         print(json.dumps(event,ensure_ascii=False))
         event_key="{}:{}:{}".format(event.get("project"),event.get("event_type"),event.get("event_date_utc"))
         if event_key not in alerted_events:
-            message="<b>ASTRA — VERIFIED TOKEN EVENT</b>\nProject: {}\nType: {}\nUTC date: {}\nSource: {}".format(
+            message="<b>ASTRA — VERIFIED TOKEN EVENT</b>
+Project: {}
+Type: {}
+UTC date: {}
+Source: {}".format(
                 event.get("project"),event.get("event_type"),event.get("event_date_utc"),event.get("source_url"))
             if send_text(message):
                 alerted_events.add(event_key)
