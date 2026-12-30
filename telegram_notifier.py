@@ -1,49 +1,44 @@
-"""Telegram delivery for newly confirmed Astra signals; secrets are read from env."""
-import html
-import json
-import os
-import urllib.parse
-import urllib.request
+"""Telegram notifications; bot credentials are read only from environment."""
+import html,json,os,urllib.parse,urllib.request
 
-def send_signal(signal):
+def send_text(text):
     token=os.getenv("TELEGRAM_BOT_TOKEN","").strip()
-    chat_id=os.getenv("TELEGRAM_CHAT_ID","").strip()
-    if not token or not chat_id:
-        print("Telegram not configured: add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID repository secrets.")
+    chat=os.getenv("TELEGRAM_CHAT_ID","").strip()
+    if not token or not chat:
+        print("Telegram not configured: add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets.")
         return False
-    def price(value):
-        return "—" if value is None else format(float(value),".10g")
-    side="LONG 🟢" if signal.get("side")=="BUY" else "SHORT 🔴"
-    lines=[
-        "<b>ASTRA — CONFIRMED SIGNAL</b>",
-        "<b>{}</b> | {}".format(html.escape(str(signal.get("symbol","?"))),side),
-        "Entry timeframe: <b>{}</b>".format(html.escape(str(signal.get("entry_timeframe","?")))),
-        "Entry: <code>{}</code>".format(price(signal.get("entry"))),
-        "Stop Loss: <code>{}</code>".format(price(signal.get("stop_loss"))),
-    ]
-    for n in range(1,5):
-        val=signal.get("tp{}".format(n))
-        if val is not None: lines.append("TP{}: <code>{}</code>".format(n,price(val)))
-    lines.extend([
-        "TP1 R:R: <b>1:{:.2f}</b>".format(float(signal.get("risk_reward_tp1",0))),
-        "Timeframe votes: BUY {} / SELL {}".format(signal.get("votes",{}).get("buy",0),signal.get("votes",{}).get("sell",0)),
-        "Confirmation: <b>{}</b>".format(html.escape(str(signal.get("confidence_label","CONFIRMED")))),
-    ])
-    reasons=signal.get("reasons") or []
-    if reasons: lines.append("<b>Reasons</b>\n"+ "\n".join("• "+html.escape(str(x)) for x in reasons[:5]))
-    warnings=signal.get("warnings") or []
-    if warnings: lines.append("<b>Warnings</b>\n"+ "\n".join("• "+html.escape(str(x)) for x in warnings[:4]))
-    lines.extend(["\n<i>Manual review only. Not financial advice. No orders placed.</i>","<i>Confirm spread, liquidity, funding and news before any trade.</i>"])
-    body=urllib.parse.urlencode({"chat_id":chat_id,"text":"\n".join(lines),"parse_mode":"HTML","disable_web_page_preview":"true"}).encode()
-    req=urllib.request.Request("https://api.telegram.org/bot{}/sendMessage".format(token),data=body,method="POST")
+    data=urllib.parse.urlencode({"chat_id":chat,"text":text,"parse_mode":"HTML","disable_web_page_preview":"true"}).encode()
+    req=urllib.request.Request("https://api.telegram.org/bot{}/sendMessage".format(token),data=data,method="POST")
     try:
-        with urllib.request.urlopen(req,timeout=20) as response:
-            result=json.loads(response.read().decode())
+        with urllib.request.urlopen(req,timeout=20) as response: result=json.loads(response.read().decode())
         if not result.get("ok"):
-            print("Telegram API rejected message: {}".format(result.get("description","unknown error")))
-            return False
-        print("Telegram signal delivered.")
-        return True
+            print("Telegram rejected message: {}".format(result.get("description","unknown"))); return False
+        print("Telegram alert delivered."); return True
     except Exception as error:
-        print("Telegram delivery failed: {}: {}".format(type(error).__name__,error))
-        return False
+        print("Telegram delivery failed: {}: {}".format(type(error).__name__,error)); return False
+
+def send_signal(s):
+    side="LONG 🟢" if s.get("side")=="BUY" else "SHORT 🔴"
+    lines=["<b>ASTRA — CONFIRMED TRADE SETUP</b>","<b>{}</b> | {}".format(html.escape(str(s.get("symbol","?"))),side),
+      "Entry ({}): <code>{:.10g}</code>".format(s.get("entry_timeframe","?"),float(s["entry"])),
+      "SL: <code>{:.10g}</code>".format(float(s["stop_loss"]))]
+    for i in range(1,5):
+        if s.get("tp{}".format(i)) is not None: lines.append("TP{}: <code>{:.10g}</code>".format(i,float(s["tp{}".format(i)])))
+    lines.append("TP1 R:R: <b>1:{:.2f}</b>".format(float(s.get("risk_reward_tp1",0))))
+    lines.append("Votes BUY/SELL: {}/{}".format(s.get("votes",{}).get("buy",0),s.get("votes",{}).get("sell",0)))
+    for label,key in (("Reasons","reasons"),("Warnings","warnings")):
+        values=s.get(key) or []
+        if values: lines.append("<b>{}</b>\n{}".format(label,"\n".join("• "+html.escape(str(x)) for x in values[:4])))
+    lines.append("<i>Manual review only. No orders placed. Verify liquidity, spread and news.</i>")
+    return send_text("\n".join(lines))
+
+def send_alpha_alert(item):
+    status=item.get("status")
+    title="BINANCE ALPHA — {}".format(status)
+    lines=["<b>{}</b>".format(title),"<b>{}</b> ({})".format(html.escape(str(item.get("name") or item.get("symbol") or "?")),html.escape(str(item.get("symbol") or "?"))),
+      "24h change: {}%".format(item.get("change_24h_pct")),"24h volume: {}".format(item.get("volume_24h")),
+      "Liquidity: {}".format(item.get("liquidity")),"Screen score: {}".format(item.get("score"))]
+    warnings=item.get("warnings") or []
+    if warnings: lines.append("<b>Risk flags</b>\n"+"\n".join("• "+html.escape(str(x)) for x in warnings[:5]))
+    lines.append("<i>Watchlist alert only — not an entry signal. Check contract and liquidity.</i>")
+    return send_text("\n".join(lines))
