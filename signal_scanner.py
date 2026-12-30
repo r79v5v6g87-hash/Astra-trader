@@ -93,9 +93,7 @@ def main():
             average_score = raw_score / max(votes, 1)
 
             # Setup-quality grade, not a probability of winning.
-            if average_score >= 17:
-                rating = 10
-            elif average_score >= 14:
+            if average_score >= 14:
                 rating = 9
             elif average_score >= 11:
                 rating = 8
@@ -138,7 +136,7 @@ def main():
         f"Markets scanned: {len(selected)} / top {MAX_SYMBOLS} by 24h quote volume",
         "Method: SMC + price structure + multi-timeframe confirmation",
         "Scan cadence: every 30 minutes, all day (GitHub Actions schedule).",
-        "Rating: 7-10 setup-quality grade, NOT a win probability.",
+        "Rating: 7-9 setup-quality grade, NOT a win probability.",
         "SMC + Price Action lead; indicators are confirmation only.",
         ""
     ]
