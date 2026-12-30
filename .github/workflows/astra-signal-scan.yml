@@ -1,0 +1,60 @@
+name: Astra Signal Scanner
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: astra-signal-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout Astra signal branch
+        uses: actions/checkout@v4
+        with:
+          ref: astra-intelligence-v1
+          persist-credentials: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile and test
+        run: |
+          python -m compileall -q .
+          python -m unittest discover -s tests -v
+      - name: Scan markets once
+        env:
+          ASTRA_MAX_SYMBOLS: "35"
+          ASTRA_MIN_QUOTE_VOLUME: "250000"
+        run: python -u signal_bot.py
+      - name: Save journal to Astra signal branch
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/signals.jsonl data/signal_state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Astra signal journal [skip ci]"
+            git push origin HEAD:astra-intelligence-v1
+          fi
+      - name: Upload scan journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astra-signal-journal
+          path: |
+            data/signals.jsonl
+            data/signal_state.json
+          if-no-files-found: ignore
+          retention-days: 30
