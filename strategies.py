@@ -564,95 +564,19 @@ def analyze_market(df):
     warnings = []
 
     # -----------------------------------------------------
-    # 1. EMA TREND
+    # INDICATORS: CONTEXT ONLY, NEVER SIGNAL VOTES
     # -----------------------------------------------------
-
-    if (
-        last["ema_9"] > last["ema_20"] > last["ema_50"]
-    ):
-        buy += 2
-        reasons.append("Bullish EMA alignment")
-
-    elif (
-        last["ema_9"] < last["ema_20"] < last["ema_50"]
-    ):
-        sell += 2
-        reasons.append("Bearish EMA alignment")
-
-    # Long-term trend
-    if entry > last["ema_200"]:
-        buy += 2
-        reasons.append("Price above EMA 200")
-
-    elif entry < last["ema_200"]:
-        sell += 2
-        reasons.append("Price below EMA 200")
-
-    # -----------------------------------------------------
-    # 2. RSI
-    # -----------------------------------------------------
-
-    if 50 < last["rsi"] < 68:
-        buy += 1
-        reasons.append("Bullish RSI momentum")
-
-    elif 32 < last["rsi"] < 50:
-        sell += 1
-        reasons.append("Bearish RSI momentum")
-
-    elif last["rsi"] >= 75:
-        warnings.append("RSI is overbought")
-
+    if last["rsi"] >= 75:
+        warnings.append("RSI is overbought; avoid chasing")
     elif last["rsi"] <= 25:
-        warnings.append("RSI is oversold")
+        warnings.append("RSI is oversold; avoid chasing")
 
-    # -----------------------------------------------------
-    # 3. MACD
-    # -----------------------------------------------------
-
-    if (
-        last["macd"] > last["macd_signal"]
-        and last["macd_hist"] > previous["macd_hist"]
-    ):
-        buy += 1
-        reasons.append("MACD bullish momentum")
-
-    elif (
-        last["macd"] < last["macd_signal"]
-        and last["macd_hist"] < previous["macd_hist"]
-    ):
-        sell += 1
-        reasons.append("MACD bearish momentum")
-
-    # -----------------------------------------------------
-    # 4. VWAP
-    # -----------------------------------------------------
-
-    if entry > last["vwap"]:
-        buy += 1
-        reasons.append("Price above VWAP")
-
-    elif entry < last["vwap"]:
-        sell += 1
-        reasons.append("Price below VWAP")
-
-    # -----------------------------------------------------
-    # 5. VOLUME
-    # -----------------------------------------------------
-
-    if (
-        last["volume_ratio"] >= 1.3
-        and last["close"] > last["open"]
-    ):
-        buy += 1
-        reasons.append("Strong bullish volume")
-
-    elif (
-        last["volume_ratio"] >= 1.3
-        and last["close"] < last["open"]
-    ):
-        sell += 1
-        reasons.append("Strong bearish volume")
+    if last["volume_ratio"] >= 1.3:
+        reasons.append("Volume expansion confirms the candle")
+    if entry > last["ema_200"]:
+        reasons.append("Price is above EMA200 (context only)")
+    elif entry < last["ema_200"]:
+        reasons.append("Price is below EMA200 (context only)")
 
     # -----------------------------------------------------
     # 6. MARKET STRUCTURE
@@ -703,23 +627,59 @@ def analyze_market(df):
     # -----------------------------------------------------
 
     if last["bullish_order_block"]:
-        buy += 2
+        buy += 3
         reasons.append("Bullish Order Block")
 
     if last["bearish_order_block"]:
-        sell += 2
+        sell += 3
         reasons.append("Bearish Order Block")
 
+    # Price-action confirmation: engulfing and rejection candles.
+    prev_bear = previous["close"] < previous["open"]
+    prev_bull = previous["close"] > previous["open"]
+    curr_bull = last["close"] > last["open"]
+    curr_bear = last["close"] < last["open"]
+    bullish_engulf = curr_bull and prev_bear and last["close"] >= previous["open"] and last["open"] <= previous["close"]
+    bearish_engulf = curr_bear and prev_bull and last["close"] <= previous["open"] and last["open"] >= previous["close"]
+
+    candle_range = max(float(last["high"] - last["low"]), 1e-12)
+    body = abs(float(last["close"] - last["open"]))
+    lower_wick = min(float(last["open"]), float(last["close"])) - float(last["low"])
+    upper_wick = float(last["high"]) - max(float(last["open"]), float(last["close"]))
+    bullish_rejection = lower_wick >= max(body * 1.5, atr * 0.15) and float(last["close_position"]) >= 0.65
+    bearish_rejection = upper_wick >= max(body * 1.5, atr * 0.15) and float(last["close_position"]) <= 0.35
+
+    if bullish_engulf:
+        buy += 2
+        reasons.append("Bullish engulfing price action")
+    if bearish_engulf:
+        sell += 2
+        reasons.append("Bearish engulfing price action")
+    if bullish_rejection:
+        buy += 2
+        reasons.append("Bullish rejection candle")
+    if bearish_rejection:
+        sell += 2
+        reasons.append("Bearish rejection candle")
+
+    # Displacement is a price-action confirmation, not an indicator vote.
+    if last["bullish_displacement"]:
+        buy += 1
+        reasons.append("Bullish displacement")
+    if last["bearish_displacement"]:
+        sell += 1
+        reasons.append("Bearish displacement")
+
     # -----------------------------------------------------
-    # SIGNAL DECISION
+    # SIGNAL DECISION: STRUCTURE / SMC / PRICE ACTION LEAD
     # -----------------------------------------------------
 
     signal = "WAIT"
 
-    if buy >= 8 and buy >= sell + 3:
+    if buy >= 5 and buy >= sell + 2:
         signal = "BUY"
 
-    elif sell >= 8 and sell >= buy + 3:
+    elif sell >= 5 and sell >= buy + 2:
         signal = "SELL"
 
     score = max(buy, sell)
