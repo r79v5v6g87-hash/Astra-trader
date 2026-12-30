@@ -150,7 +150,7 @@ def main():
             change = item["change"]
             change_text = f"{float(change):+.2f}%" if change is not None else "n/a"
             lines.extend([
-                f"\n{item['side']} | {item['symbol']} | 24h {change_text}",
+                f"\n{item['side']} | {item['symbol']} | RATING {item['rating']}/10 | 24h {change_text}",
                 f"Entry: {fmt(p.get('entry'))}",
                 f"Stop Loss: {fmt(p.get('stop_loss'))}",
                 f"Take Profit: {fmt(p.get('take_profit'))}",
