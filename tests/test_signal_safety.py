@@ -1,5 +1,6 @@
 import unittest
-from intelligence_scanner import score_alpha_token,load_verified_events\nfrom news_scanner import score_news,format_market_brief
+from intelligence_scanner import score_alpha_token,load_verified_events
+from news_scanner import score_news,format_market_brief
 
 class SafetyTests(unittest.TestCase):
     def test_extended_token_is_not_promoted_as_entry(self):
