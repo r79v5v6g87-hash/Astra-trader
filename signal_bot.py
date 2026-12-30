@@ -11,7 +11,8 @@ from strategies import analyze_market
 from signal_journal import record_signal, update_outcomes, summary
 from intelligence_scanner import scan_alpha, load_verified_events
 from market_watch import analyze_market_watch
-from telegram_notifier import send_signal, send_alpha_alert, send_market_alert, send_text, send_market_brief\nfrom news_scanner import market_brief
+from telegram_notifier import send_signal, send_alpha_alert, send_market_alert, send_text, send_market_brief
+from news_scanner import market_brief
 
 QUOTE=os.getenv("ASTRA_QUOTE","USDT")
 MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","100"))
