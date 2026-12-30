@@ -10,6 +10,7 @@ import pandas as pd
 from strategies import analyze_market
 from signal_journal import record_signal, update_outcomes, summary
 from intelligence_scanner import scan_alpha, load_verified_events
+from telegram_notifier import send_signal
 
 QUOTE=os.getenv("ASTRA_QUOTE","USDT")
 MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","35"))
@@ -118,7 +119,9 @@ def main():
             if cache.get("15m"): update_outcomes(symbol,cache["15m"])
             if signal:
                 print_signal(signal)
-                if record_signal(signal): found+=1
+                if record_signal(signal):
+                    found+=1
+                    send_signal(signal)
         except Exception as error:
             print("Analysis error {}: {}: {}".format(symbol,type(error).__name__,error))
         time.sleep(0.15)
