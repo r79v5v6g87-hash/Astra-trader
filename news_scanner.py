@@ -91,14 +91,14 @@ def market_brief(exchange):
 
 def format_market_brief(brief):
     import html
-    lines=["<b>ASTRA — MARKET & NEWS BRIEF</b>","<b>Market condition:</b> "+html.escape(brief["overall"]),"<b>BTC/ETH 4H structure</b>"]
+    lines=["<b>ASTRA — MARKET + NEWS BRIEF</b>","<b>Market condition:</b> "+html.escape(brief["overall"]),"<b>BTC/ETH 4H structure</b>"]
     for a in brief["assets"]:
         lines.append("{}: {} | 24h {:+.2f}%".format(a["symbol"].split("/")[0],a["trend"],a["change_24h_pct"]))
     n=brief["news"]
     lines.append("<b>News sentiment:</b> {} (score {:+d}; {} relevant headlines)".format(n["sentiment"],n["score"],len(n["headlines"])))
     for item in n["headlines"][:4]:
         title=html.escape(item["title"])
-        lines.append('• <a href="{}">{}</a> — {} ({})'.format(item["link"],title,item["source"],item["tone"]))
+        lines.append('• <a href="{}">{}</a> — {} ({})'.format(html.escape(item["link"], quote=True),title,item["source"],item["tone"]))
     if not n["headlines"]: lines.append("No clear high-impact headline found in recent feeds.")
     if brief["errors"]: lines.append("<i>Partial market data: {}</i>".format(html.escape("; ".join(brief["errors"]))))
     lines.append("<i>Context only, not a prediction. Check funding, liquidity and risk.</i>")
