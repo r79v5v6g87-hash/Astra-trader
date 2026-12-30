@@ -70,6 +70,14 @@ def analyze_market_watch(candles, symbol=None):
         status, direction, score = "EARLY_PUMP_WATCH", "UP", pump_score
     elif dump_score >= 3 and price_15m < 0:
         status, direction, score = "EARLY_DUMP_WATCH", "DOWN", dump_score
+    # Earlier heads-up: modest directional movement plus unusual volume and
+    # candle strength/breakout. This is deliberately labelled PREWATCH.
+    elif (price_15m >= 0.4 and volume_ratio >= 1.4
+          and (close_position >= 0.70 or breakout_up)):
+        status, direction, score = "PUMP_PREWATCH", "UP", 2
+    elif (price_15m <= -0.4 and volume_ratio >= 1.4
+          and (close_position <= 0.30 or breakout_down)):
+        status, direction, score = "DUMP_PREWATCH", "DOWN", 2
     if not status:
         return None
 
@@ -87,5 +95,5 @@ def analyze_market_watch(candles, symbol=None):
         "volume_ratio": round(volume_ratio, 2),
         "breakout": bool(breakout_up if direction == "UP" else breakout_down),
         "candle_timestamp": int(last["timestamp"]) if "timestamp" in df.columns else None,
-        "warnings": ["Fast moves can reverse; this is a watch alert, not a trade entry."]
+        "warnings": ["Early pump/dump watch only; this is not a confirmed move or a trade entry. False signals are possible."]
     }
