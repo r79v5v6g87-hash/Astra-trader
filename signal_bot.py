@@ -8,10 +8,16 @@ import ccxt
 import pandas as pd
 
 from strategies import analyze_market
-from signal_journal import record_signal, update_outcomes, summary
+from signal_journal import (
+    active_symbols, mark_notification_sent, pending_notifications,
+    record_signal, update_outcomes, summary,
+)
 from intelligence_scanner import scan_alpha, load_verified_events
 from market_watch import analyze_market_watch
-from telegram_notifier import send_signal, send_alpha_alert, send_market_alert, send_text, send_market_brief, send_listing_alert
+from telegram_notifier import (
+    send_signal, send_signal_update, send_alpha_alert, send_market_alert,
+    send_text, send_market_brief, send_listing_alert,
+)
 from news_scanner import market_brief
 from listing_scanner import fetch_listing_announcements, is_recent_listing
 
@@ -20,10 +26,11 @@ MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","100"))
 MIN_QUOTE_VOLUME=float(os.getenv("ASTRA_MIN_QUOTE_VOLUME","100000"))
 TIMEFRAMES=("5m","15m","1h","4h")
 CANDLE_LIMIT=260
-MIN_VOTES=2
+
 
 def exchange_client():
     return ccxt.weex({"enableRateLimit":True,"timeout":25000,"options":{"defaultType":"swap"}})
+
 
 def get_universe(exchange):
     markets=exchange.load_markets()
@@ -39,6 +46,7 @@ def get_universe(exchange):
     rows.sort(key=lambda row:row[1],reverse=True)
     return [symbol for symbol,_ in rows[:MAX_SYMBOLS]]
 
+
 def candles_df(exchange,symbol,timeframe):
     raw=exchange.fetch_ohlcv(symbol,timeframe=timeframe,limit=CANDLE_LIMIT)
     if not raw or len(raw)<212: return None,raw or []
@@ -49,6 +57,7 @@ def candles_df(exchange,symbol,timeframe):
     frame=frame.dropna()
     return (frame if len(frame)>=210 else None),closed
 
+
 def build_signal(exchange,symbol):
     analyses={}; cache={}
     for timeframe in TIMEFRAMES:
@@ -57,24 +66,16 @@ def build_signal(exchange,symbol):
             "signal":"WAIT","warnings":["insufficient closed candles"]}
     buy_votes=sum(1 for x in analyses.values() if x.get("signal")=="BUY")
     sell_votes=sum(1 for x in analyses.values() if x.get("signal")=="SELL")
-
-    # 15m is the primary setup timeframe; 5m is a fallback.
-    # 1h/4h and indicators are context only, not mandatory signal gates.
     primary=analyses["15m"].get("signal")
     fast=analyses["5m"].get("signal")
     if primary in ("BUY","SELL"):
-        side=primary
-        entry_tf="15m"
+        side=primary; entry_tf="15m"
     elif fast in ("BUY","SELL"):
-        side=fast
-        entry_tf="5m"
+        side=fast; entry_tf="5m"
     else:
         return None,cache
-
-    # If the two execution timeframes strongly disagree, stand aside.
     if primary in ("BUY","SELL") and fast in ("BUY","SELL") and primary != fast:
         return None,cache
-
     base=analyses[entry_tf]
     try: entry=float(base.get("price")); stop=float(base.get("stop_loss"))
     except (TypeError,ValueError): return None,cache
@@ -84,7 +85,7 @@ def build_signal(exchange,symbol):
     for target in raw_targets[:4]:
         try: levels.append(float(target["price"]))
         except (KeyError,TypeError,ValueError): pass
-    levels=sorted(set(x for x in levels if x>entry),reverse=False) if side=="BUY" else sorted(set(x for x in levels if x<entry),reverse=True)
+    levels=sorted(set(x for x in levels if x>entry)) if side=="BUY" else sorted(set(x for x in levels if x<entry),reverse=True)
     if not levels: return None,cache
     risk=abs(entry-stop); rr=abs(levels[0]-entry)/risk if risk else 0
     if rr<1.5: return None,cache
@@ -108,6 +109,7 @@ def build_signal(exchange,symbol):
         "created_at":datetime.now(timezone.utc).isoformat()}
     return signal,cache
 
+
 def print_signal(s):
     print("\n"+"="*68)
     print("{}  {}  [{}]".format(s["symbol"],s["side"],s["confidence_label"]))
@@ -123,12 +125,22 @@ def print_signal(s):
     print("MANUAL REVIEW ONLY — NO ORDERS SENT.")
     print("="*68)
 
+
+def deliver_pending_updates():
+    """Retry Telegram events until Telegram confirms delivery."""
+    for event in pending_notifications():
+        if send_signal_update(event):
+            mark_notification_sent(event["event_id"])
+
+
 def main():
     print("ASTRA TRADER AI — SIGNAL MODE — NO LIVE ORDERS",flush=True)
+    deliver_pending_updates()
     exchange=exchange_client()
     symbols=get_universe(exchange)
-    print("WEEX USDT perpetual markets selected: {}".format(len(symbols)))
-    # Public market/news context: notify on a change or at least every four hours.
+    # Keep monitoring active setups even if their contracts fall out of the volume-ranked universe.
+    symbols=sorted(set(symbols).union(active_symbols()))
+    print("WEEX USDT perpetual markets selected/monitored: {}".format(len(symbols)))
     try:
         brief = market_brief(exchange)
         state_path = "data/market_brief_state.json"
@@ -147,8 +159,7 @@ def main():
         print("Market regime: {} | News: {}".format(brief.get("overall"), brief.get("news", {}).get("sentiment")))
     except Exception as error:
         print("Market/news briefing unavailable: {}: {}".format(type(error).__name__, error))
-    found=0
-    market_alerts=0
+    found=0; market_alerts=0
     market_state_path="data/alerted_market.json"
     try:
         with open(market_state_path,encoding="utf-8") as handle: alerted_market=set(json.load(handle))
@@ -158,14 +169,21 @@ def main():
         try:
             signal,cache=build_signal(exchange,symbol)
             if cache.get("15m"):
-                update_outcomes(symbol,cache["15m"])
+                events=update_outcomes(symbol,cache["15m"])
+                for event in events:
+                    if send_signal_update(event):
+                        mark_notification_sent(event["event_id"])
                 watch=analyze_market_watch(cache["15m"],symbol)
                 if watch:
                     key="{}:{}:{}".format(symbol,watch["status"],watch.get("candle_timestamp"))
                     print("MARKET WATCH: "+json.dumps(watch,ensure_ascii=False))
                     if key not in alerted_market and send_market_alert(watch):
-                        alerted_market.add(key)
-                        market_alerts+=1
+                        alerted_market.add(key); market_alerts+=1
+            else:
+                # Expiry checks still run when no candle data is returned.
+                events=update_outcomes(symbol,[])
+                for event in events:
+                    if send_signal_update(event): mark_notification_sent(event["event_id"])
             if signal:
                 print_signal(signal)
                 if record_signal(signal):
@@ -174,9 +192,9 @@ def main():
         except Exception as error:
             print("Analysis error {}: {}: {}".format(symbol,type(error).__name__,error))
         time.sleep(0.15)
+    deliver_pending_updates()
     os.makedirs("data",exist_ok=True)
-    with open(market_state_path,"w",encoding="utf-8") as handle:
-        json.dump(sorted(alerted_market),handle)
+    with open(market_state_path,"w",encoding="utf-8") as handle: json.dump(sorted(alerted_market),handle)
     print("\nNew confirmed signals recorded: {}".format(found))
     print("New pump/dump market alerts sent: {}".format(market_alerts))
     try:
@@ -187,32 +205,23 @@ def main():
             with open(alert_path,encoding="utf-8") as handle:
                 saved=json.load(handle)
             alerted=saved if isinstance(saved,dict) else {}
-        except (OSError,ValueError):
-            alerted={}
+        except (OSError,ValueError): alerted={}
         for item in alpha[:15]: print(json.dumps(item,ensure_ascii=False))
-        # Notify only stronger, liquid, not-yet-extended Alpha candidates.
-        # One token/status alert per 24h; never flood Telegram with risk-only entries.
-        now=time.time()
-        cooldown_seconds=24*60*60
+        now=time.time(); cooldown_seconds=24*60*60
         max_alpha_alerts=int(os.getenv("ASTRA_MAX_ALPHA_ALERTS_PER_SCAN","5"))
         new_alerts=[]
         for item in alpha:
             if item.get("status") != "ALPHA_WATCH": continue
-            change=item.get("change_24h_pct")
-            volume=item.get("volume_24h") or 0
-            liquidity=item.get("liquidity") or 0
+            change=item.get("change_24h_pct"); volume=item.get("volume_24h") or 0; liquidity=item.get("liquidity") or 0
             if change is None or not (3 <= change <= 18): continue
             if volume < 100000 or liquidity < 250000 or item.get("score",0) < 5: continue
             token_key=str(item.get("token_id") or item.get("symbol") or "")
             if not token_key: continue
-            key=token_key+":ALPHA_WATCH"
-            last_sent=float(alerted.get(key,0) or 0)
+            key=token_key+":ALPHA_WATCH"; last_sent=float(alerted.get(key,0) or 0)
             if now-last_sent < cooldown_seconds: continue
             if send_alpha_alert(item):
-                alerted[key]=now
-                new_alerts.append(key)
+                alerted[key]=now; new_alerts.append(key)
                 if len(new_alerts) >= max_alpha_alerts: break
-        # Keep state compact while retaining a 30-day deduplication window.
         alerted={key:stamp for key,stamp in alerted.items()
                  if isinstance(stamp,(int,float)) and now-stamp < 30*24*60*60}
         os.makedirs("data",exist_ok=True)
@@ -220,34 +229,24 @@ def main():
         print("New Alpha Telegram alerts: {}".format(len(new_alerts)))
     except Exception as error:
         print("Binance Alpha unavailable: {}: {}".format(type(error).__name__,error))
-    # Official Binance spot listing announcements; deduplicate and only notify recent posts.
     try:
         listing_state_path="data/alerted_listings.json"
         try:
             with open(listing_state_path,encoding="utf-8") as handle:
                 alerted_listings=json.load(handle)
             if not isinstance(alerted_listings,dict): alerted_listings={}
-        except (OSError,ValueError):
-            alerted_listings={}
-        announcements=fetch_listing_announcements(limit=40)
-        sent=0
-        now=time.time()
+        except (OSError,ValueError): alerted_listings={}
+        announcements=fetch_listing_announcements(limit=40); sent=0; now=time.time()
         for item in announcements:
-            if not is_recent_listing(item, max_age_days=14, now=now):
-                continue
+            if not is_recent_listing(item, max_age_days=14, now=now): continue
             key=str(item.get("id") or item.get("url"))
-            if not key or key in alerted_listings:
-                continue
-            if send_listing_alert(item):
-                alerted_listings[key]=now
-                sent+=1
-            if sent>=5:
-                break
+            if not key or key in alerted_listings: continue
+            if send_listing_alert(item): alerted_listings[key]=now; sent+=1
+            if sent>=5: break
         alerted_listings={key:stamp for key,stamp in alerted_listings.items()
                           if isinstance(stamp,(int,float)) and now-stamp<45*86400}
         os.makedirs("data",exist_ok=True)
-        with open(listing_state_path,"w",encoding="utf-8") as handle:
-            json.dump(alerted_listings,handle)
+        with open(listing_state_path,"w",encoding="utf-8") as handle: json.dump(alerted_listings,handle)
         print("Recent official Binance spot listing announcements: {} | new Telegram alerts: {}".format(
             len([x for x in announcements if is_recent_listing(x,14,now)]),sent))
     except Exception as error:
@@ -264,11 +263,9 @@ def main():
         if event_key not in alerted_events:
             message="<b>ASTRA — VERIFIED TOKEN EVENT</b>\nProject: {}\nType: {}\nUTC date: {}\nSource: {}".format(
                 event.get("project"),event.get("event_type"),event.get("event_date_utc"),event.get("source_url"))
-            if send_text(message):
-                alerted_events.add(event_key)
+            if send_text(message): alerted_events.add(event_key)
     os.makedirs("data",exist_ok=True)
-    with open(event_state_path,"w",encoding="utf-8") as handle:
-        json.dump(sorted(alerted_events),handle)
+    with open(event_state_path,"w",encoding="utf-8") as handle: json.dump(sorted(alerted_events),handle)
     print("Journal performance: "+json.dumps(summary()))
     print("Scan complete. No exchange orders were placed.")
 
