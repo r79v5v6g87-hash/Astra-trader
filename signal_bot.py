@@ -10,7 +10,7 @@ import pandas as pd
 from strategies import analyze_market
 from signal_journal import record_signal, update_outcomes, summary
 from intelligence_scanner import scan_alpha, load_verified_events
-from telegram_notifier import send_signal, send_alpha_alert, send_text
+from telegram_notifier import send_signal, send_alpha_alert, send_market_alert, send_text
 
 QUOTE=os.getenv("ASTRA_QUOTE","USDT")
 MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","35"))
