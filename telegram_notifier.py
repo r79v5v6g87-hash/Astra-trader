@@ -53,3 +53,123 @@ def send_text(text):
     return False
 
 
+
+
+def _safe(value):
+    if value is None:
+        return "—"
+    if isinstance(value, float):
+        return format(value, ".10g")
+    return html.escape(str(value))
+
+
+def send_signal(signal):
+    side = signal.get("side", "UNKNOWN")
+    title = "🟢 LONG" if side in ("BUY", "LONG") else "🔴 SHORT"
+    lines = [
+        "<b>ASTRA — FUTURES SIGNAL</b>",
+        "{} | <b>{}</b>".format(_safe(signal.get("symbol")), title),
+        "Entry TF: {}".format(_safe(signal.get("entry_timeframe"))),
+        "Entry: <code>{}</code>".format(_safe(signal.get("entry"))),
+        "Stop Loss: <code>{}</code>".format(_safe(signal.get("stop_loss"))),
+    ]
+    for n in range(1, 5):
+        value = signal.get("tp{}".format(n))
+        if value is not None:
+            lines.append("TP{}: <code>{}</code>".format(n, _safe(value)))
+    lines += [
+        "R:R (TP1): 1:{}".format(_safe(signal.get("risk_reward_tp1"))),
+        "Score: {}".format(_safe(signal.get("score"))),
+        "Analysis: Price Action + SMC",
+    ]
+    reasons = signal.get("reasons") or []
+    if reasons:
+        lines.append("<b>Reasons</b>")
+        lines.extend("• {}".format(_safe(reason)) for reason in reasons[:6])
+    warnings = signal.get("warnings") or []
+    if warnings:
+        lines.append("<b>Warnings</b>")
+        lines.extend("⚠️ {}".format(_safe(warning)) for warning in warnings[:4])
+    lines.append("<i>Manual review only — no orders placed.</i>")
+    return send_text("\n".join(lines))
+
+
+def send_signal_update(event):
+    kind = event.get("kind", "UPDATE")
+    labels = {
+        "TP1": "🎯 TP1 reached", "TP2": "🎯 TP2 reached",
+        "TP3": "🎯 TP3 reached", "TP4": "🎯 TP4 reached",
+        "STOPPED": "🛑 Stop Loss reached", "EXPIRED": "⌛ Signal expired",
+        "AMBIGUOUS": "⚠️ Outcome ambiguous",
+    }
+    lines = [
+        "<b>ASTRA — SIGNAL UPDATE</b>",
+        "{}".format(labels.get(kind, _safe(kind))),
+        "Market: {}".format(_safe(event.get("symbol"))),
+        "Side: {}".format(_safe(event.get("side"))),
+    ]
+    price = event.get("target", event.get("price"))
+    if price is not None:
+        lines.append("Price: <code>{}</code>".format(_safe(price)))
+    if event.get("reached_targets"):
+        lines.append("Targets reached: {}".format(_safe(", ".join("TP{}".format(x) for x in event["reached_targets"]))))
+    if event.get("note"):
+        lines.append(_safe(event["note"]))
+    return send_text("\n".join(lines))
+
+
+def send_alpha_alert(item):
+    lines = [
+        "<b>ASTRA — BINANCE ALPHA WATCH</b>",
+        "Token: {}".format(_safe(item.get("symbol"))),
+        "Name: {}".format(_safe(item.get("name"))),
+        "Status: {}".format(_safe(item.get("status"))),
+        "Verdict: {}".format(_safe(item.get("verdict"))),
+        "Score: {}/10".format(_safe(item.get("score"))),
+        "24h change: {}%".format(_safe(item.get("change_24h_pct"))),
+        "Volume: {}".format(_safe(item.get("volume_24h"))),
+        "Liquidity: {}".format(_safe(item.get("liquidity"))),
+    ]
+    if item.get("warnings"):
+        lines.append("Warnings: {}".format(_safe("; ".join(item["warnings"][:4]))))
+    lines.append("<i>Watchlist screening, not a trade entry.</i>")
+    return send_text("\n".join(lines))
+
+
+def send_market_alert(item):
+    lines = [
+        "<b>ASTRA — PUMP / DUMP WATCH</b>",
+        "Market: {}".format(_safe(item.get("symbol"))),
+        "Status: {}".format(_safe(item.get("status"))),
+        "Direction: {}".format(_safe(item.get("direction"))),
+        "Score: {}/7".format(_safe(item.get("score"))),
+        "15m change: {}%".format(_safe(item.get("change_15m_pct"))),
+        "1h change: {}%".format(_safe(item.get("change_1h_pct"))),
+        "Volume ratio: {}x".format(_safe(item.get("volume_ratio"))),
+    ]
+    if item.get("warnings"):
+        lines.append("Warning: {}".format(_safe("; ".join(item["warnings"][:2]))))
+    return send_text("\n".join(lines))
+
+
+def send_market_brief(brief):
+    news = brief.get("news") or {}
+    lines = [
+        "<b>ASTRA — MARKET BRIEF</b>",
+        "Market regime: {}".format(_safe(brief.get("overall"))),
+        "News sentiment: {}".format(_safe(news.get("sentiment"))),
+    ]
+    if brief.get("summary"):
+        lines.append(_safe(brief["summary"]))
+    return send_text("\n".join(lines))
+
+
+def send_listing_alert(item):
+    lines = [
+        "<b>ASTRA — BINANCE SPOT LISTING</b>",
+        _safe(item.get("title")),
+        "Status: {}".format(_safe(item.get("status"))),
+    ]
+    if item.get("url"):
+        lines.append(_safe(item["url"]))
+    return send_text("\n".join(lines))
