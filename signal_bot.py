@@ -174,7 +174,7 @@ def main():
         print(json.dumps(event,ensure_ascii=False))
         event_key="{}:{}:{}".format(event.get("project"),event.get("event_type"),event.get("event_date_utc"))
         if event_key not in alerted_events:
-            message="<b>ASTRA — VERIFIED TOKEN EVENT</b>\\nProject: {}\\nType: {}\\nUTC date: {}\\nSource: {}".format(
+            message="<b>ASTRA — VERIFIED TOKEN EVENT</b>\nProject: {}\nType: {}\nUTC date: {}\nSource: {}".format(
                 event.get("project"),event.get("event_type"),event.get("event_date_utc"),event.get("source_url"))
             if send_text(message):
                 alerted_events.add(event_key)
