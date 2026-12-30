@@ -166,9 +166,21 @@ def main():
         print("Binance Alpha unavailable: {}: {}".format(type(error).__name__,error))
     events=load_verified_events()
     print("Verified TGE/unlock watchlist entries: {}".format(len(events)))
+    event_state_path="data/alerted_events.json"
+    try:
+        with open(event_state_path,encoding="utf-8") as handle: alerted_events=set(json.load(handle))
+    except (OSError,ValueError): alerted_events=set()
     for event in events:
         print(json.dumps(event,ensure_ascii=False))
-        send_text("<b>ASTRA — VERIFIED TOKEN EVENT</b>\\nProject: {}\\nType: {}\\nUTC date: {}\\nSource: {}".format(event.get("project"),event.get("event_type"),event.get("event_date_utc"),event.get("source_url")) )
+        event_key="{}:{}:{}".format(event.get("project"),event.get("event_type"),event.get("event_date_utc"))
+        if event_key not in alerted_events:
+            message="<b>ASTRA — VERIFIED TOKEN EVENT</b>\\nProject: {}\\nType: {}\\nUTC date: {}\\nSource: {}".format(
+                event.get("project"),event.get("event_type"),event.get("event_date_utc"),event.get("source_url"))
+            if send_text(message):
+                alerted_events.add(event_key)
+    os.makedirs("data",exist_ok=True)
+    with open(event_state_path,"w",encoding="utf-8") as handle:
+        json.dump(sorted(alerted_events),handle)
     print("Journal performance: "+json.dumps(summary()))
     print("Scan complete. No exchange orders were placed.")
 
