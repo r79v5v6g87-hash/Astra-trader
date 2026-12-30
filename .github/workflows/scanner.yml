@@ -1,0 +1,45 @@
+name: Astra Modular Signal Scanner
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+permissions:
+  contents: write
+concurrency:
+  group: astra-signal-scan
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: astra-intelligence-v1
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Compile and test modular project
+        run: |
+          python -m compileall -q .
+          python -m unittest discover -s tests -v
+      - name: Scan market and send manual signals
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ASTRA_MAX_SYMBOLS: "35"
+          ASTRA_MIN_QUOTE_VOLUME: "250000"
+        run: python -u signal_bot.py
+      - name: Persist signal journal
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/*.json data/*.jsonl
+          if ! git diff --cached --quiet; then
+            git commit -m "Persist Astra scanner state [skip ci]"
+            git push origin HEAD:astra-intelligence-v1
+          fi

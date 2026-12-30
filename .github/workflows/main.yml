@@ -1,66 +1,8 @@
-name: Astra Trader AI — Signal Scanner
-
+name: Astra Legacy Scanner (manual only)
 on:
-  push:
-    branches: [astra-intelligence-v1]
   workflow_dispatch:
-  schedule:
-    - cron: "*/15 * * * *"
-
-permissions:
-  contents: write
-
-concurrency:
-  group: astra-signal-scan
-  cancel-in-progress: false
-
 jobs:
-  scan:
+  info:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
     steps:
-      - name: Checkout signal branch
-        uses: actions/checkout@v4
-        with:
-          ref: astra-intelligence-v1
-          persist-credentials: true
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-      - name: Compile project
-        run: python -m compileall -q .
-      - name: Run safety tests
-        run: python -m unittest discover -s tests -v
-      - name: Run one market scan
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          ASTRA_MAX_SYMBOLS: "35"
-          ASTRA_MIN_QUOTE_VOLUME: "250000"
-        run: python -u signal_bot.py
-      - name: Persist signal journal on the signal branch
-        if: always()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/signals.jsonl data/signal_state.json data/alerted_market.json data/alerted_alpha.json data/alerted_events.json
-          if [ -f data/market_brief_state.json ]; then git add data/market_brief_state.json; fi
-          if [ -f data/alerted_listings.json ]; then git add data/alerted_listings.json; fi
-          if ! git diff --cached --quiet; then
-            git commit -m "Update Astra signal journal [skip ci]"
-            git push origin HEAD:astra-intelligence-v1
-          fi
-      - name: Upload signal journal
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: astra-signal-journal
-          path: |
-            data/signals.jsonl
-            data/signal_state.json
-          if-no-files-found: ignore
-          retention-days: 30
+      - run: echo "Scheduled scanning is handled by scanner.yml."
