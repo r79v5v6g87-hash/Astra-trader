@@ -57,13 +57,24 @@ def build_signal(exchange,symbol):
             "signal":"WAIT","warnings":["insufficient closed candles"]}
     buy_votes=sum(1 for x in analyses.values() if x.get("signal")=="BUY")
     sell_votes=sum(1 for x in analyses.values() if x.get("signal")=="SELL")
-    higher_buy=(analyses["1h"].get("signal")=="BUY" or analyses["4h"].get("signal")=="BUY")
-    higher_sell=(analyses["1h"].get("signal")=="SELL" or analyses["4h"].get("signal")=="SELL")
-    side="BUY" if higher_buy and buy_votes>=MIN_VOTES else (
-        "SELL" if higher_sell and sell_votes>=MIN_VOTES else "WAIT")
-    if side=="WAIT": return None,cache
-    entry_tf=next((tf for tf in ("15m","5m") if analyses[tf].get("signal")==side),None)
-    if not entry_tf: return None,cache
+
+    # 15m is the primary setup timeframe; 5m is a fallback.
+    # 1h/4h and indicators are context only, not mandatory signal gates.
+    primary=analyses["15m"].get("signal")
+    fast=analyses["5m"].get("signal")
+    if primary in ("BUY","SELL"):
+        side=primary
+        entry_tf="15m"
+    elif fast in ("BUY","SELL"):
+        side=fast
+        entry_tf="5m"
+    else:
+        return None,cache
+
+    # If the two execution timeframes strongly disagree, stand aside.
+    if primary in ("BUY","SELL") and fast in ("BUY","SELL") and primary != fast:
+        return None,cache
+
     base=analyses[entry_tf]
     try: entry=float(base.get("price")); stop=float(base.get("stop_loss"))
     except (TypeError,ValueError): return None,cache
@@ -81,14 +92,17 @@ def build_signal(exchange,symbol):
     reasons=[]; warnings=[]
     for tf in TIMEFRAMES:
         if analyses[tf].get("signal")==side:
-            reasons.extend(["{}: {}".format(tf,r) for r in analyses[tf].get("reasons",[])[:4]])
+            reasons.extend(["{}: {}".format(tf,r) for r in analyses[tf].get("reasons",[])[:6]])
         warnings.extend(["{}: {}".format(tf,w) for w in analyses[tf].get("warnings",[])[:3]])
+    higher=analyses["1h"].get("signal"), analyses["4h"].get("signal")
+    if side not in higher:
+        warnings.append("1h/4h do not confirm; setup is driven by 15m/5m price action and SMC")
     signal={"symbol":symbol,"side":side,"entry_timeframe":entry_tf,"entry":entry,"stop_loss":stop,
         "tp1":levels[0],"tp2":levels[1] if len(levels)>1 else None,
         "tp3":levels[2] if len(levels)>2 else None,"tp4":levels[3] if len(levels)>3 else None,
         "risk_reward_tp1":round(rr,2),
         "score":int(sum(analyses[tf].get("score",0) or 0 for tf in TIMEFRAMES if analyses[tf].get("signal")==side)),
-        "confidence_label":"HIGH_CONFIRMATION" if max(buy_votes,sell_votes)==4 else "CONFIRMED",
+        "confidence_label":"SMC_PRICE_ACTION_SETUP",
         "votes":{"buy":buy_votes,"sell":sell_votes},"reasons":reasons,"warnings":warnings,
         "signal_candle":str(signal_ms),"signal_candle_ms":signal_ms,
         "created_at":datetime.now(timezone.utc).isoformat()}
