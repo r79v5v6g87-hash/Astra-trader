@@ -1,38 +1,60 @@
-
-name: Astra Trader AI
+name: Astra Trader AI — Signal Scanner
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: astra-signal-scan
+  cancel-in-progress: false
 
 jobs:
-  test:
+  scan:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 12
     steps:
-      - name: Get project
+      - name: Checkout signal branch
         uses: actions/checkout@v4
-
-      - name: Setup Python
+        with:
+          ref: astra-intelligence-v1
+          persist-credentials: true
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Install libraries
+          cache: pip
+      - name: Install dependencies
         run: pip install -r requirements.txt
-
-      - name: Check Python files
+      - name: Compile project
         run: python -m compileall -q .
-
-      - name: Check WEEX connection
+      - name: Run safety tests
+        run: python -m unittest discover -s tests -v
+      - name: Run one market scan
+        env:
+          ASTRA_MAX_SYMBOLS: "35"
+          ASTRA_MIN_QUOTE_VOLUME: "250000"
+        run: python -u signal_bot.py
+      - name: Persist signal journal on the signal branch
+        if: always()
         run: |
-          python -c "import ccxt; e=ccxt.weex({'enableRateLimit': True}); m=e.load_markets(); print('WEEX connected. Markets:', len(m))"
-
-      - name: Test Astra modules
-        run: |
-          python -c "from strategies import analyze_market; from risk import calculate_position_size; from backtest import run_backtest; from multi_timeframe import analyze_all_timeframes; from paper_trading import PaperTrading; print('All Astra modules imported successfully!')"
-
-      - name: Run Astra Trader AI
-        run: timeout 5m python -u bot.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/signals.jsonl data/signal_state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Astra signal journal [skip ci]"
+            git push origin HEAD:astra-intelligence-v1
+          fi
+      - name: Upload signal journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astra-signal-journal
+          path: |
+            data/signals.jsonl
+            data/signal_state.json
+          if-no-files-found: ignore
+          retention-days: 30
