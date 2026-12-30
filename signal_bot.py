@@ -163,13 +163,11 @@ def main():
     os.makedirs("data",exist_ok=True)
     with open(market_state_path,"w",encoding="utf-8") as handle:
         json.dump(sorted(alerted_market),handle)
-    print("
-New confirmed signals recorded: {}".format(found))
+    print("\nNew confirmed signals recorded: {}".format(found))
     print("New pump/dump market alerts sent: {}".format(market_alerts))
     try:
         alpha=scan_alpha(limit=5000)
-        print("
-BINANCE ALPHA WATCHLIST (screening only)")
+        print("\nBINANCE ALPHA WATCHLIST (screening only)")
         alert_path="data/alerted_alpha.json"
         try:
             with open(alert_path,encoding="utf-8") as handle:
@@ -250,11 +248,7 @@ BINANCE ALPHA WATCHLIST (screening only)")
         print(json.dumps(event,ensure_ascii=False))
         event_key="{}:{}:{}".format(event.get("project"),event.get("event_type"),event.get("event_date_utc"))
         if event_key not in alerted_events:
-            message="<b>ASTRA — VERIFIED TOKEN EVENT</b>
-Project: {}
-Type: {}
-UTC date: {}
-Source: {}".format(
+            message="<b>ASTRA — VERIFIED TOKEN EVENT</b>\nProject: {}\nType: {}\nUTC date: {}\nSource: {}".format(
                 event.get("project"),event.get("event_type"),event.get("event_date_utc"),event.get("source_url"))
             if send_text(message):
                 alerted_events.add(event_key)
