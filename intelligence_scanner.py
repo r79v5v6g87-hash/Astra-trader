@@ -42,7 +42,13 @@ def score_alpha_token(token):
         warnings.append("liquidity small relative to reported market cap")
     if change is not None and change>35: warnings.append("pump-chase risk: wait for consolidation")
     status="HIGH_RISK_WATCH" if len(warnings)>=2 else ("ALPHA_WATCH" if score>=5 else "MONITOR")
-    return {"status":status,"score":score,"flags":flags,"warnings":warnings}
+    # Screening verdict only; this is not a guaranteed buy call.
+    buy_candidate = (score >= 5 and change is not None and 0 <= change <= 18
+                     and volume is not None and volume >= 100000
+                     and liquidity is not None and liquidity >= 250000
+                     and len(warnings) == 0)
+    verdict = "RESEARCH_BUY_CANDIDATE" if buy_candidate else "DO_NOT_BUY_NOW"
+    return {"status":status,"verdict":verdict,"score":score,"flags":flags,"warnings":warnings}
 
 def scan_alpha(limit=100):
     rows=[]
