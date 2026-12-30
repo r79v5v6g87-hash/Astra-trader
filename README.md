@@ -1,52 +1,47 @@
+# Astra Trader AI — Signal Intelligence
 
-Astra Trader AI
+Experimental research scanner. No profit is guaranteed. Not approved for live trading.
 
-A free and open-source AI-assisted crypto trading bot project for WEEX Demo Futures.
+Astra is a manual-signal research assistant. It reads public market data and presents LONG/SHORT candidates for a human to review. It does not submit exchange orders and does not need exchange API keys.
 
-Project Status
+## Signal engine
+- Scans liquid USDT-settled WEEX perpetual markets, ranked by reported quote volume.
+- Uses closed candles only across 5m, 15m, 1h and 4h.
+- Requires 1h and 4h direction agreement plus at least 3 of 4 timeframe votes.
+- Uses EMA, RSI, MACD, VWAP, volume, confirmed swings, BOS/CHoCH, FVG, liquidity sweeps and order-block signals.
+- Prints entry, stop loss, up to four structure/ATR targets, TP1 risk/reward, timeframe votes, reasons and warnings.
+- Rejects invalid levels and setups with TP1 R:R below 1:2.
+- Deduplicates signals and journals subsequent stop/target outcomes. Same-candle stop/target ambiguity is handled conservatively by counting the stop first.
 
-🚧 Under development — not ready for live trading.
+## Binance Alpha
+- Reads Binance's public Alpha token list without an API key.
+- Applies transparent watchlist heuristics to reported momentum, volume, liquidity and extension risk.
+- Alpha scores are not entry signals or win probabilities. Low-liquidity and already-extended tokens are flagged rather than chased.
 
-Main Goal
+## TGE and token unlocks
+The event feed is intentionally source-verified rather than fabricated. Add entries to data/event_watchlist.json only when the project/team or a reputable data provider has published the exact UTC date and an HTTPS source URL. The starter feed is empty; this version does not claim to provide a complete automatic unlock calendar.
 
-Build a demo-only automated trading system that scans altcoins, analyzes market structure, identifies trading setups, and manages demo trades with strict risk controls.
+Example event:
+{"project":"Example","event_type":"TOKEN_UNLOCK","event_date_utc":"2027-01-15T12:00:00Z","source_url":"https://official-project.example/blog/unlock"}
 
-Planned Features
+## Run locally
+pip install -r requirements.txt
+python -m compileall -q .
+python -m unittest discover -s tests -v
+python signal_bot.py
 
-* Multi-timeframe market analysis (4H, 1H, 15M, 5M)
-* Price Action: HH, HL, LH, LL, Breakouts and Retests
-* Smart Money Concepts (SMC): BOS, CHoCH, Order Blocks, FVG and Liquidity Sweeps
-* Indicators: EMA 20/50/200, RSI, MACD, VWAP and Volume
-* LONG and SHORT setup detection
-* Entry, Stop Loss and Take Profit management
-* Demo trading automation
-* Trade journal and performance reports
+## GitHub Actions
+The scanner runs once when manually dispatched and every 15 minutes on its schedule. Each run exits after one scan; it does not keep a permanent process open. Signal journal files are committed to the dedicated astra-intelligence-v1 branch so later runs can continue evaluating previous signals. GitHub scheduled jobs may be delayed or skipped during heavy load.
 
-Risk Management
+To run manually: GitHub repository → Actions → Astra Trader AI — Signal Scanner → Run workflow. Select branch astra-intelligence-v1.
 
-* Demo trading only.
-* Maximum one open trade per symbol.
-* No duplicate orders.
-* Every trade must have Stop Loss and Take Profit protection.
-* Stop opening new trades after consecutive losses.
-* Never risk real funds during development.
+## Important limitations
+- Confirmation labels are rule-based labels, not statistically calibrated probabilities.
+- Alpha data may be incomplete, stale, manipulated or illiquid.
+- The TGE/unlock watchlist is manual and source-verified, not a full live calendar.
+- Paper tracking cannot fully model fees, slippage, funding, spreads, execution delay or exchange outages.
+- Review order-book depth, spread, funding, token contract, news and exchange availability before considering any setup.
+- No live order execution is implemented. Never add live trading keys to GitHub Actions.
 
-Planned Technology
-
-* Python
-* WEEX Demo API
-* Technical analysis modules
-* Risk management engine
-* Trade monitoring and logging
-
-Security
-
-Never publish API keys, API secrets, passwords or private account information.
-
-Disclaimer
-
-This project is experimental and educational. Planned features are not implemented yet. No trading profits are guaranteed. Live trading is not supported.
-
-License
-
-MIT License
+## Security
+Never commit API keys, secrets, passwords, seed phrases or personal account information.
