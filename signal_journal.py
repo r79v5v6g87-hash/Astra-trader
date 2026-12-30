@@ -1,60 +1,193 @@
-"""Signal-only journal; no exchange orders are submitted."""
-import json, os
+"""Persistent signal journal and outcome tracker. No exchange orders are ever placed."""
+import json
+import os
 from datetime import datetime, timezone
 
-JOURNAL_PATH=os.getenv("ASTRA_JOURNAL_PATH","data/signals.jsonl")
-STATE_PATH=os.getenv("ASTRA_STATE_PATH","data/signal_state.json")
+JOURNAL_PATH = os.getenv("ASTRA_JOURNAL_PATH", "data/signals.jsonl")
+STATE_PATH = os.getenv("ASTRA_STATE_PATH", "data/signal_state.json")
+SIGNAL_TTL_HOURS = float(os.getenv("ASTRA_SIGNAL_TTL_HOURS", "24"))
+
 
 def now():
     return datetime.now(timezone.utc).isoformat()
 
+
 def read_state():
     try:
-        with open(STATE_PATH,encoding="utf-8") as f: return json.load(f)
-    except (OSError,json.JSONDecodeError):
-        return {"active":{},"closed":[]}
+        with open(STATE_PATH, encoding="utf-8") as handle:
+            state = json.load(handle)
+    except (OSError, json.JSONDecodeError):
+        state = {}
+    state.setdefault("active", {})
+    state.setdefault("closed", [])
+    state.setdefault("pending_notifications", {})
+    return state
+
 
 def write_state(state):
-    os.makedirs(os.path.dirname(STATE_PATH) or ".",exist_ok=True)
-    tmp=STATE_PATH+".tmp"
-    with open(tmp,"w",encoding="utf-8") as f: json.dump(state,f,ensure_ascii=False,indent=2)
-    os.replace(tmp,STATE_PATH)
+    os.makedirs(os.path.dirname(STATE_PATH) or ".", exist_ok=True)
+    temporary = STATE_PATH + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump(state, handle, ensure_ascii=False, indent=2)
+    os.replace(temporary, STATE_PATH)
+
+
+def active_symbols():
+    """Return symbols that still need monitoring, including those outside today's scan universe."""
+    return sorted({item.get("symbol") for item in read_state()["active"].values() if item.get("symbol")})
+
+
+def pending_notifications():
+    return list(read_state()["pending_notifications"].values())
+
+
+def mark_notification_sent(event_id):
+    state = read_state()
+    if event_id in state["pending_notifications"]:
+        del state["pending_notifications"][event_id]
+        write_state(state)
+
+
+def _queue_event(state, item, kind, **details):
+    event_id = "{}:{}".format(item["id"], kind)
+    event = {
+        "event_id": event_id,
+        "signal_id": item["id"],
+        "symbol": item["symbol"],
+        "side": item["side"],
+        "kind": kind,
+        "entry": item.get("entry"),
+        "stop_loss": item.get("stop_loss"),
+        "created_at": now(),
+    }
+    event.update(details)
+    state["pending_notifications"].setdefault(event_id, event)
+
 
 def record_signal(signal):
-    if signal.get("side") not in ("BUY","SELL"): return False
-    if any(signal.get(k) is None for k in ("symbol","entry","stop_loss","tp1","signal_candle")): return False
-    state=read_state()
-    key="{}:{}:{}".format(signal["symbol"],signal["side"],signal["signal_candle"])
-    if key in state["active"] or any(x.get("id")==key for x in state["closed"]): return False
-    item=dict(signal); item.update({"id":key,"status":"ACTIVE","created_at":now()})
-    state["active"][key]=item; write_state(state)
-    os.makedirs(os.path.dirname(JOURNAL_PATH) or ".",exist_ok=True)
-    with open(JOURNAL_PATH,"a",encoding="utf-8") as f: f.write(json.dumps(item,ensure_ascii=False)+"\n")
+    if signal.get("side") not in ("BUY", "SELL"):
+        return False
+    required = ("symbol", "entry", "stop_loss", "tp1", "signal_candle")
+    if any(signal.get(key) is None for key in required):
+        return False
+    state = read_state()
+    key = "{}:{}:{}".format(signal["symbol"], signal["side"], signal["signal_candle"])
+    if key in state["active"] or any(item.get("id") == key for item in state["closed"]):
+        return False
+    item = dict(signal)
+    item.update({
+        "id": key,
+        "status": "ACTIVE",
+        "reached_targets": [],
+        "created_at": now(),
+    })
+    state["active"][key] = item
+    write_state(state)
+    os.makedirs(os.path.dirname(JOURNAL_PATH) or ".", exist_ok=True)
+    with open(JOURNAL_PATH, "a", encoding="utf-8") as handle:
+        handle.write(json.dumps(item, ensure_ascii=False) + "\n")
     return True
 
-def update_outcomes(symbol,candles):
-    if not candles: return
-    state=read_state(); changed=False
-    for key,item in list(state["active"].items()):
-        if item.get("symbol")!=symbol: continue
-        side=item["side"]; stop=float(item["stop_loss"])
-        targets=[float(item["tp{}".format(i)]) for i in range(1,5) if item.get("tp{}".format(i)) is not None]
+
+def update_outcomes(symbol, candles):
+    """Track every active signal for a symbol; return durable, retryable Telegram events.
+
+    If a single OHLC candle touches both SL and an unhit TP, order is unknowable at
+    this timeframe. Record AMBIGUOUS rather than inventing which level came first.
+    """
+    state = read_state()
+    changed = False
+    now_dt = datetime.now(timezone.utc)
+    for key, item in list(state["active"].items()):
+        if item.get("symbol") != symbol:
+            continue
+        try:
+            created = datetime.fromisoformat(item["created_at"].replace("Z", "+00:00"))
+        except (KeyError, ValueError, TypeError):
+            created = now_dt
+        if (now_dt - created).total_seconds() >= SIGNAL_TTL_HOURS * 3600:
+            item.update({"status": "EXPIRED", "closed_at": now(), "outcome": "TIME_EXPIRED"})
+            _queue_event(state, item, "EXPIRED")
+            state["closed"].append(item)
+            del state["active"][key]
+            changed = True
+            continue
+        if not candles:
+            continue
+
+        side = item["side"]
+        stop = float(item["stop_loss"])
+        targets = []
+        for index in range(1, 5):
+            value = item.get("tp{}".format(index))
+            if value is not None:
+                targets.append((index, float(value)))
+        reached = set(item.get("reached_targets", []))
+        start_ms = int(item.get("signal_candle_ms", 0) or 0)
+
         for candle in candles:
-            ts,op,high,low,close,vol=candle[:6]
-            if int(ts)<=int(item.get("signal_candle_ms",0)): continue
-            stop_hit=(float(low)<=stop) if side=="BUY" else (float(high)>=stop)
-            hits=[i+1 for i,t in enumerate(targets) if (float(high)>=t if side=="BUY" else float(low)<=t)]
+            ts, _open, high, low, _close, _volume = candle[:6]
+            if int(ts) <= start_ms:
+                continue
+            high, low = float(high), float(low)
+            stop_hit = low <= stop if side == "BUY" else high >= stop
+            new_hits = [
+                (index, target) for index, target in targets
+                if index not in reached and (high >= target if side == "BUY" else low <= target)
+            ]
+            if stop_hit and new_hits:
+                item.update({"status": "AMBIGUOUS", "closed_at": now(), "outcome": "SL_AND_TP_SAME_CANDLE"})
+                _queue_event(state, item, "AMBIGUOUS", candle_timestamp_ms=int(ts),
+                             note="SL and TP were both inside one 15m candle; hit order cannot be confirmed.")
+                state["closed"].append(item)
+                del state["active"][key]
+                changed = True
+                break
             if stop_hit:
-                item.update({"status":"STOPPED","exit_price":stop,"closed_at":now(),"outcome":"STOP_FIRST"})
-            elif hits:
-                level=min(hits); item.update({"status":"TP{}".format(level),"exit_price":targets[level-1],"closed_at":now(),"outcome":"TARGET_HIT"})
-            else: continue
-            state["closed"].append(item); del state["active"][key]; changed=True; break
-    if changed: write_state(state)
+                item.update({
+                    "status": "STOPPED",
+                    "exit_price": stop,
+                    "closed_at": now(),
+                    "outcome": "STOP_AFTER_TP" if reached else "STOP_FIRST",
+                })
+                _queue_event(state, item, "STOPPED", price=stop,
+                             targets_already_hit=sorted(reached))
+                state["closed"].append(item)
+                del state["active"][key]
+                changed = True
+                break
+            for index, target in new_hits:
+                reached.add(index)
+                item["reached_targets"] = sorted(reached)
+                item["status"] = "TP{}".format(index)
+                item["last_target_price"] = target
+                _queue_event(state, item, "TP{}".format(index), target=target,
+                             reached_targets=sorted(reached))
+                changed = True
+            if targets and len(reached) == len(targets):
+                item.update({"status": "TARGETS_COMPLETE", "closed_at": now(),
+                             "outcome": "ALL_TARGETS_HIT"})
+                state["closed"].append(item)
+                del state["active"][key]
+                changed = True
+                break
+
+    if changed:
+        write_state(state)
+    return [event for event in pending_notifications() if event.get("symbol") == symbol]
+
 
 def summary():
-    state=read_state(); closed=state["closed"]
-    wins=sum(1 for x in closed if x.get("outcome")=="TARGET_HIT")
-    stopped=sum(1 for x in closed if x.get("status")=="STOPPED")
-    return {"active":len(state["active"]),"closed":len(closed),"targets_hit":wins,"stopped":stopped,
-            "target_rate_pct":round(100*wins/len(closed),1) if closed else 0.0}
+    state = read_state()
+    closed = state["closed"]
+    wins = sum(1 for item in closed if item.get("outcome") == "ALL_TARGETS_HIT")
+    stopped = sum(1 for item in closed if item.get("status") == "STOPPED")
+    ambiguous = sum(1 for item in closed if item.get("status") == "AMBIGUOUS")
+    return {
+        "active": len(state["active"]),
+        "closed": len(closed),
+        "all_targets_hit": wins,
+        "stopped": stopped,
+        "ambiguous": ambiguous,
+        "pending_telegram_updates": len(state["pending_notifications"]),
+    }
