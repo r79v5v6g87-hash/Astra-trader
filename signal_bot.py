@@ -124,7 +124,7 @@ def main():
         time.sleep(0.15)
     print("\nNew confirmed signals recorded: {}".format(found))
     try:
-        alpha=scan_alpha(limit=100)
+        alpha=scan_alpha(limit=5000)
         print("\nBINANCE ALPHA WATCHLIST (screening only)")
         for item in alpha[:15]: print(json.dumps(item,ensure_ascii=False))
     except Exception as error:
