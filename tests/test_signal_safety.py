@@ -17,7 +17,8 @@ class SafetyTests(unittest.TestCase):
         brief={"overall":"MIXED / SIDEWAYS","assets":[{"symbol":"BTC/USDT:USDT","trend":"MIXED","change_24h_pct":0.2}],
                "news":{"sentiment":"MIXED / UNCLEAR","score":0,"headlines":[]}}
         self.assertIn("MARKET + NEWS BRIEF",format_market_brief(brief))
-\n    def test_event_feed_contains_sources(self):
+
+    def test_event_feed_contains_sources(self):
         for event in load_verified_events():
             self.assertTrue(event["source_url"].startswith("https://"))
             self.assertTrue(event.get("event_date_utc"))
