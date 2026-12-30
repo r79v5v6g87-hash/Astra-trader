@@ -59,3 +59,8 @@ def send_market_alert(item):
     for warning in item.get("warnings") or []:
         lines.append("<i>{}</i>".format(html.escape(str(warning))))
     return send_text("\n".join(lines))
+
+
+def send_market_brief(brief):
+    from news_scanner import format_market_brief
+    return send_text(format_market_brief(brief))
