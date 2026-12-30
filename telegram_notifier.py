@@ -42,3 +42,20 @@ def send_alpha_alert(item):
     if warnings: lines.append("<b>Risk flags</b>\n"+"\n".join("• "+html.escape(str(x)) for x in warnings[:5]))
     lines.append("<i>Watchlist alert only — not an entry signal. Check contract and liquidity.</i>")
     return send_text("\n".join(lines))
+
+def send_market_alert(item):
+    status = str(item.get("status", "MARKET WATCH"))
+    emoji = "🚀" if "PUMP" in status else "⚠️"
+    lines = [
+        "<b>ASTRA — {} {}</b>".format(emoji, html.escape(status)),
+        "<b>{}</b>".format(html.escape(str(item.get("symbol", "?")))),
+        "Price: <code>{:.10g}</code>".format(float(item.get("price", 0))),
+        "15m move: <b>{:+.2f}%</b>".format(float(item.get("change_15m_pct", 0))),
+        "1h move: <b>{:+.2f}%</b>".format(float(item.get("change_1h_pct", 0))),
+        "Volume vs 20-candle average: <b>{:.2f}x</b>".format(float(item.get("volume_ratio", 0))),
+        "Breakout/breakdown: {}".format("Yes" if item.get("breakout") else "No"),
+        "Detection score: {}/7".format(int(item.get("score", 0)))
+    ]
+    for warning in item.get("warnings") or []:
+        lines.append("<i>{}</i>".format(html.escape(str(warning))))
+    return send_text("\\n".join(lines))
