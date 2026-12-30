@@ -86,12 +86,31 @@ def main():
             plan = result.get("trade_plan")
             if side not in ("BUY", "SELL") or not plan:
                 continue
+            votes = (result.get("buy_votes", 0) if side == "BUY"
+                     else result.get("sell_votes", 0))
+            raw_score = (result.get("buy_score", 0) if side == "BUY"
+                         else result.get("sell_score", 0))
+            average_score = raw_score / max(votes, 1)
+
+            # Setup-quality grade, not a probability of winning.
+            if average_score >= 17:
+                rating = 10
+            elif average_score >= 14:
+                rating = 9
+            elif average_score >= 11:
+                rating = 8
+            elif average_score >= 8:
+                rating = 7
+            else:
+                continue
+
             signals.append({
                 "symbol": symbol,
                 "side": side,
                 "plan": plan,
-                "votes": (result.get("buy_votes", 0) if side == "BUY"
-                          else result.get("sell_votes", 0)),
+                "votes": votes,
+                "rating": rating,
+                "average_score": average_score,
                 "volume": volume,
                 "change": ticker.get("percentage")
             })
@@ -100,8 +119,8 @@ def main():
             print("Analysis error:", symbol, error)
 
     signals.sort(key=lambda item: (
-        item["votes"], float(item["plan"].get("risk_reward") or 0),
-        item["volume"]
+        item["rating"], item["votes"],
+        float(item["plan"].get("risk_reward") or 0), item["volume"]
     ), reverse=True)
 
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -118,7 +137,9 @@ def main():
         f"Time: {now}",
         f"Markets scanned: {len(selected)} / top {MAX_SYMBOLS} by 24h quote volume",
         "Method: SMC + price structure + multi-timeframe confirmation",
-        "Indicators are supporting evidence, not standalone triggers.",
+        "Scan cadence: every 30 minutes, all day (GitHub Actions schedule).",
+        "Rating: 7-10 setup-quality grade, NOT a win probability.",
+        "SMC + Price Action lead; indicators are confirmation only.",
         ""
     ]
 
@@ -134,7 +155,7 @@ def main():
                 f"Stop Loss: {fmt(p.get('stop_loss'))}",
                 f"Take Profit: {fmt(p.get('take_profit'))}",
                 f"Risk/Reward: 1:{fmt(p.get('risk_reward'))}",
-                f"Entry TF: {p.get('entry_timeframe', 'n/a')} | votes: {item['votes']}/4"
+                f"Entry TF: {p.get('entry_timeframe', 'n/a')} | votes: {item['votes']}/4 | avg SMC/PA score: {item['average_score']:.1f}"
             ])
     else:
         lines.append("NO CONFIRMED LONG/SHORT SETUP THIS SCAN.")
