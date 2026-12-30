@@ -1,39 +1,5 @@
 {
   "active": {
-    "CLO/USDT:USDT:BUY:1798647300000": {
-      "symbol": "CLO/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "15m",
-      "entry": 0.06744,
-      "stop_loss": 0.06113005470445916,
-      "tp1": 0.07894,
-      "tp2": 0.0859,
-      "tp3": 0.08737,
-      "tp4": 0.08859,
-      "risk_reward_tp1": 1.82,
-      "score": 9,
-      "confidence_label": "SMC_PRICE_ACTION_SETUP",
-      "votes": {
-        "buy": 1,
-        "sell": 0
-      },
-      "reasons": [
-        "15m: Volume expansion confirms the candle",
-        "15m: Price is above EMA200 (context only)",
-        "15m: Bullish Break of Structure",
-        "15m: Bullish Order Block",
-        "15m: Bullish engulfing price action",
-        "15m: Bullish displacement"
-      ],
-      "warnings": [
-        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
-      ],
-      "signal_candle": "1798647300000",
-      "signal_candle_ms": 1798647300000,
-      "created_at": "2026-12-30T16:32:22.103968+00:00",
-      "id": "CLO/USDT:USDT:BUY:1798647300000",
-      "status": "ACTIVE"
-    },
     "MANA/USDT:USDT:BUY:1798647900000": {
       "symbol": "MANA/USDT:USDT",
       "side": "BUY",
@@ -63,42 +29,6 @@
       "signal_candle_ms": 1798647900000,
       "created_at": "2026-12-30T16:32:37.781685+00:00",
       "id": "MANA/USDT:USDT:BUY:1798647900000",
-      "status": "ACTIVE"
-    },
-    "MAGMA/USDT:USDT:SELL:1798654800000": {
-      "symbol": "MAGMA/USDT:USDT",
-      "side": "SELL",
-      "entry_timeframe": "5m",
-      "entry": 6.19769,
-      "stop_loss": 6.8495322687755404,
-      "tp1": 4.53032,
-      "tp2": 4.47791,
-      "tp3": 4.31432,
-      "tp4": 4.31094,
-      "risk_reward_tp1": 2.56,
-      "score": 11,
-      "confidence_label": "SMC_PRICE_ACTION_SETUP",
-      "votes": {
-        "buy": 1,
-        "sell": 1
-      },
-      "reasons": [
-        "5m: Price is above EMA200 (context only)",
-        "5m: Bearish Break of Structure",
-        "5m: Bearish Change of Character",
-        "5m: Bearish Order Block",
-        "5m: Bearish engulfing price action",
-        "5m: Bearish displacement"
-      ],
-      "warnings": [
-        "1h: RSI is overbought; avoid chasing",
-        "4h: RSI is overbought; avoid chasing",
-        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
-      ],
-      "signal_candle": "1798654800000",
-      "signal_candle_ms": 1798654800000,
-      "created_at": "2026-12-30T18:26:53.855791+00:00",
-      "id": "MAGMA/USDT:USDT:SELL:1798654800000",
       "status": "ACTIVE"
     },
     "BEAMX/USDT:USDT:SELL:1798653600000": {
@@ -135,35 +65,70 @@
       "id": "BEAMX/USDT:USDT:SELL:1798653600000",
       "status": "ACTIVE"
     },
-    "LITE/USDT:USDT:SELL:1798658100000": {
-      "symbol": "LITE/USDT:USDT",
+    "DOGE/USDT:USDT:SELL:1798662300000": {
+      "symbol": "DOGE/USDT:USDT",
       "side": "SELL",
-      "entry_timeframe": "15m",
-      "entry": 616.46,
-      "stop_loss": 621.0177667746273,
-      "tp1": 607.84,
-      "tp2": 605.18,
-      "tp3": 604.89,
-      "tp4": 603.13,
-      "risk_reward_tp1": 1.89,
-      "score": 5,
+      "entry_timeframe": "5m",
+      "entry": 0.04579,
+      "stop_loss": 0.04584764470521342,
+      "tp1": 0.0457,
+      "tp2": 0.04569,
+      "tp3": 0.04562,
+      "tp4": 0.04534,
+      "risk_reward_tp1": 1.56,
+      "score": 6,
       "confidence_label": "SMC_PRICE_ACTION_SETUP",
       "votes": {
         "buy": 0,
         "sell": 1
       },
       "reasons": [
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bearish Break of Structure",
-        "15m: Bearish engulfing price action"
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bearish liquidity sweep",
+        "5m: Bearish engulfing price action",
+        "5m: Bearish rejection candle"
       ],
       "warnings": [
         "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
       ],
-      "signal_candle": "1798658100000",
-      "signal_candle_ms": 1798658999999,
-      "created_at": "2026-12-30T19:39:34.979686+00:00",
-      "id": "LITE/USDT:USDT:SELL:1798658100000",
+      "signal_candle": "1798662300000",
+      "signal_candle_ms": 1798662599999,
+      "created_at": "2026-12-30T20:30:11.168707+00:00",
+      "id": "DOGE/USDT:USDT:SELL:1798662300000",
+      "status": "ACTIVE",
+      "reached_targets": []
+    },
+    "UNITREE/USDT:USDT:SELL:1798662300000": {
+      "symbol": "UNITREE/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "5m",
+      "entry": 99.0,
+      "stop_loss": 99.16582295775495,
+      "tp1": 98.65,
+      "tp2": 98.6,
+      "tp3": 98.47,
+      "tp4": 98.34,
+      "risk_reward_tp1": 2.11,
+      "score": 7,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 0,
+        "sell": 1
+      },
+      "reasons": [
+        "5m: Volume expansion confirms the candle",
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bearish Break of Structure",
+        "5m: Bearish Order Block",
+        "5m: Bearish displacement"
+      ],
+      "warnings": [
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798662300000",
+      "signal_candle_ms": 1798662599999,
+      "created_at": "2026-12-30T20:31:21.004194+00:00",
+      "id": "UNITREE/USDT:USDT:SELL:1798662300000",
       "status": "ACTIVE",
       "reached_targets": []
     }
@@ -469,6 +434,123 @@
       "exit_price": 0.027032808992332832,
       "closed_at": "2026-12-30T19:02:15.308473+00:00",
       "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "CLO/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 0.06744,
+      "stop_loss": 0.06113005470445916,
+      "tp1": 0.07894,
+      "tp2": 0.0859,
+      "tp3": 0.08737,
+      "tp4": 0.08859,
+      "risk_reward_tp1": 1.82,
+      "score": 9,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 1,
+        "sell": 0
+      },
+      "reasons": [
+        "15m: Volume expansion confirms the candle",
+        "15m: Price is above EMA200 (context only)",
+        "15m: Bullish Break of Structure",
+        "15m: Bullish Order Block",
+        "15m: Bullish engulfing price action",
+        "15m: Bullish displacement"
+      ],
+      "warnings": [
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798647300000",
+      "signal_candle_ms": 1798647300000,
+      "created_at": "2026-12-30T16:32:22.103968+00:00",
+      "id": "CLO/USDT:USDT:BUY:1798647300000",
+      "status": "STOPPED",
+      "exit_price": 0.06113005470445916,
+      "closed_at": "2026-12-30T20:30:07.614300+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "LITE/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "15m",
+      "entry": 616.46,
+      "stop_loss": 621.0177667746273,
+      "tp1": 607.84,
+      "tp2": 605.18,
+      "tp3": 604.89,
+      "tp4": 603.13,
+      "risk_reward_tp1": 1.89,
+      "score": 5,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 0,
+        "sell": 1
+      },
+      "reasons": [
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bearish Break of Structure",
+        "15m: Bearish engulfing price action"
+      ],
+      "warnings": [
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798658100000",
+      "signal_candle_ms": 1798658999999,
+      "created_at": "2026-12-30T19:39:34.979686+00:00",
+      "id": "LITE/USDT:USDT:SELL:1798658100000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 621.0177667746273,
+      "closed_at": "2026-12-30T20:30:32.554050+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "MAGMA/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "5m",
+      "entry": 6.19769,
+      "stop_loss": 6.8495322687755404,
+      "tp1": 4.53032,
+      "tp2": 4.47791,
+      "tp3": 4.31432,
+      "tp4": 4.31094,
+      "risk_reward_tp1": 2.56,
+      "score": 11,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 1,
+        "sell": 1
+      },
+      "reasons": [
+        "5m: Price is above EMA200 (context only)",
+        "5m: Bearish Break of Structure",
+        "5m: Bearish Change of Character",
+        "5m: Bearish Order Block",
+        "5m: Bearish engulfing price action",
+        "5m: Bearish displacement"
+      ],
+      "warnings": [
+        "1h: RSI is overbought; avoid chasing",
+        "4h: RSI is overbought; avoid chasing",
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798654800000",
+      "signal_candle_ms": 1798654800000,
+      "created_at": "2026-12-30T18:26:53.855791+00:00",
+      "id": "MAGMA/USDT:USDT:SELL:1798654800000",
+      "status": "TARGETS_COMPLETE",
+      "reached_targets": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "last_target_price": 4.31094,
+      "closed_at": "2026-12-30T20:30:37.867465+00:00",
+      "outcome": "ALL_TARGETS_HIT"
     }
   ],
   "pending_notifications": {}
