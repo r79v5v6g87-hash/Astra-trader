@@ -12,7 +12,7 @@ from signal_journal import record_signal, update_outcomes, summary
 from intelligence_scanner import scan_alpha, load_verified_events
 from market_watch import analyze_market_watch
 from telegram_notifier import send_signal, send_alpha_alert, send_market_alert, send_text, send_market_brief
-from news_scanner import market_brief
+from news_scanner import market_brief\nfrom listing_scanner import fetch_listing_announcements, is_recent_listing
 
 QUOTE=os.getenv("ASTRA_QUOTE","USDT")
 MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","100"))
@@ -205,6 +205,38 @@ def main():
         print("New Alpha Telegram alerts: {}".format(len(new_alerts)))
     except Exception as error:
         print("Binance Alpha unavailable: {}: {}".format(type(error).__name__,error))
+    # Official Binance spot listing announcements; deduplicate and only notify recent posts.
+    try:
+        listing_state_path="data/alerted_listings.json"
+        try:
+            with open(listing_state_path,encoding="utf-8") as handle:
+                alerted_listings=json.load(handle)
+            if not isinstance(alerted_listings,dict): alerted_listings={}
+        except (OSError,ValueError):
+            alerted_listings={}
+        announcements=fetch_listing_announcements(limit=40)
+        sent=0
+        now=time.time()
+        for item in announcements:
+            if not is_recent_listing(item, max_age_days=14, now=now):
+                continue
+            key=str(item.get("id") or item.get("url"))
+            if not key or key in alerted_listings:
+                continue
+            if send_listing_alert(item):
+                alerted_listings[key]=now
+                sent+=1
+            if sent>=5:
+                break
+        alerted_listings={key:stamp for key,stamp in alerted_listings.items()
+                          if isinstance(stamp,(int,float)) and now-stamp<45*86400}
+        os.makedirs("data",exist_ok=True)
+        with open(listing_state_path,"w",encoding="utf-8") as handle:
+            json.dump(alerted_listings,handle)
+        print("Recent official Binance spot listing announcements: {} | new Telegram alerts: {}".format(
+            len([x for x in announcements if is_recent_listing(x,14,now)]),sent))
+    except Exception as error:
+        print("Binance listing feed unavailable: {}: {}".format(type(error).__name__,error))
     events=load_verified_events()
     print("Verified TGE/unlock watchlist entries: {}".format(len(events)))
     event_state_path="data/alerted_events.json"
