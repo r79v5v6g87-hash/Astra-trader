@@ -1,5 +1,5 @@
 import unittest
-from intelligence_scanner import score_alpha_token,load_verified_events
+from intelligence_scanner import score_alpha_token,load_verified_events\nfrom news_scanner import score_news,format_market_brief
 
 class SafetyTests(unittest.TestCase):
     def test_extended_token_is_not_promoted_as_entry(self):
@@ -7,7 +7,16 @@ class SafetyTests(unittest.TestCase):
         self.assertIn("avoid chasing"," ".join(result["warnings"]))
     def test_missing_data_is_flagged(self):
         self.assertTrue(score_alpha_token({"symbol":"UNKNOWN"})["warnings"])
-    def test_event_feed_contains_sources(self):
+
+    def test_news_sentiment_flags_negative_security_event(self):
+        result=score_news([{"title":"Major crypto exchange suffers hack exploit","description":"Bitcoin markets react","link":"https://example.com/a","source":"test"}])
+        self.assertEqual(result["sentiment"],"NEGATIVE")
+
+    def test_market_brief_formats_without_news(self):
+        brief={"overall":"MIXED / SIDEWAYS","assets":[{"symbol":"BTC/USDT:USDT","trend":"MIXED","change_24h_pct":0.2}],
+               "news":{"sentiment":"MIXED / UNCLEAR","score":0,"headlines":[]}}
+        self.assertIn("MARKET &amp; NEWS BRIEF",format_market_brief(brief))
+\n    def test_event_feed_contains_sources(self):
         for event in load_verified_events():
             self.assertTrue(event["source_url"].startswith("https://"))
             self.assertTrue(event.get("event_date_utc"))
