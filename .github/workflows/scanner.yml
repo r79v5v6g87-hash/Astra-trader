@@ -1,5 +1,7 @@
 name: Astra Modular Signal Scanner
 on:
+  push:
+    branches: [astra-intelligence-v1]
   workflow_dispatch:
   schedule:
     - cron: "*/15 * * * *"
