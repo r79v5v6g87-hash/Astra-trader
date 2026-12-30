@@ -49,7 +49,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/signals.jsonl data/signal_state.json data/alerted_alpha.json data/alerted_market.json
+          git add data/signals.jsonl data/signal_state.json data/alerted_alpha.json data/alerted_market.json data/alerted_events.json
           if ! git diff --cached --quiet; then
             git commit -m "Update Astra signal journal [skip ci]"
             git push origin HEAD:astra-intelligence-v1
