@@ -11,7 +11,7 @@ from strategies import analyze_market
 from signal_journal import record_signal, update_outcomes, summary
 from intelligence_scanner import scan_alpha, load_verified_events
 from market_watch import analyze_market_watch
-from telegram_notifier import send_signal, send_alpha_alert, send_market_alert, send_text
+from telegram_notifier import send_signal, send_alpha_alert, send_market_alert, send_text, send_market_brief\nfrom news_scanner import market_brief
 
 QUOTE=os.getenv("ASTRA_QUOTE","USDT")
 MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","100"))
@@ -112,6 +112,25 @@ def main():
     exchange=exchange_client()
     symbols=get_universe(exchange)
     print("WEEX USDT perpetual markets selected: {}".format(len(symbols)))
+    # Public market/news context: notify on a change or at least every four hours.
+    try:
+        brief = market_brief(exchange)
+        state_path = "data/market_brief_state.json"
+        try:
+            with open(state_path, encoding="utf-8") as handle: brief_state = json.load(handle)
+        except (OSError, ValueError): brief_state = {}
+        now = time.time()
+        fingerprint = "{}|{}".format(brief.get("overall"), brief.get("news", {}).get("sentiment"))
+        changed = fingerprint != brief_state.get("fingerprint")
+        due = now - float(brief_state.get("sent_at", 0) or 0) >= 4 * 60 * 60
+        if changed or due:
+            if send_market_brief(brief):
+                os.makedirs("data", exist_ok=True)
+                with open(state_path, "w", encoding="utf-8") as handle:
+                    json.dump({"fingerprint": fingerprint, "sent_at": now}, handle)
+        print("Market regime: {} | News: {}".format(brief.get("overall"), brief.get("news", {}).get("sentiment")))
+    except Exception as error:
+        print("Market/news briefing unavailable: {}: {}".format(type(error).__name__, error))
     found=0
     market_alerts=0
     market_state_path="data/alerted_market.json"
