@@ -10,6 +10,7 @@ import pandas as pd
 from strategies import analyze_market
 from signal_journal import record_signal, update_outcomes, summary
 from intelligence_scanner import scan_alpha, load_verified_events
+from market_watch import analyze_market_watch
 from telegram_notifier import send_signal, send_alpha_alert, send_market_alert, send_text
 
 QUOTE=os.getenv("ASTRA_QUOTE","USDT")
@@ -112,11 +113,24 @@ def main():
     symbols=get_universe(exchange)
     print("WEEX USDT perpetual markets selected: {}".format(len(symbols)))
     found=0
+    market_alerts=0
+    market_state_path="data/alerted_market.json"
+    try:
+        with open(market_state_path,encoding="utf-8") as handle: alerted_market=set(json.load(handle))
+    except (OSError,ValueError): alerted_market=set()
     for index,symbol in enumerate(symbols,1):
         print("[{}/{}] {}".format(index,len(symbols),symbol),flush=True)
         try:
             signal,cache=build_signal(exchange,symbol)
-            if cache.get("15m"): update_outcomes(symbol,cache["15m"])
+            if cache.get("15m"):
+                update_outcomes(symbol,cache["15m"])
+                watch=analyze_market_watch(cache["15m"],symbol)
+                if watch:
+                    key="{}:{}:{}".format(symbol,watch["status"],watch.get("candle_timestamp"))
+                    print("MARKET WATCH: "+json.dumps(watch,ensure_ascii=False))
+                    if key not in alerted_market and send_market_alert(watch):
+                        alerted_market.add(key)
+                        market_alerts+=1
             if signal:
                 print_signal(signal)
                 if record_signal(signal):
@@ -125,7 +139,11 @@ def main():
         except Exception as error:
             print("Analysis error {}: {}: {}".format(symbol,type(error).__name__,error))
         time.sleep(0.15)
+    os.makedirs("data",exist_ok=True)
+    with open(market_state_path,"w",encoding="utf-8") as handle:
+        json.dump(sorted(alerted_market),handle)
     print("\nNew confirmed signals recorded: {}".format(found))
+    print("New pump/dump market alerts sent: {}".format(market_alerts))
     try:
         alpha=scan_alpha(limit=5000)
         print("\nBINANCE ALPHA WATCHLIST (screening only)")
