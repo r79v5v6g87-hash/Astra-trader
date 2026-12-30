@@ -95,8 +95,7 @@ def build_signal(exchange,symbol):
     return signal,cache
 
 def print_signal(s):
-    print("
-"+"="*68)
+    print("\n"+"="*68)
     print("{}  {}  [{}]".format(s["symbol"],s["side"],s["confidence_label"]))
     print("Entry ({}): {:.10g}".format(s["entry_timeframe"],s["entry"]))
     print("Stop Loss: {:.10g}".format(s["stop_loss"]))
