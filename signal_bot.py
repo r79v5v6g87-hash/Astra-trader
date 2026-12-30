@@ -90,6 +90,9 @@ def build_signal(exchange,symbol):
     risk=abs(entry-stop); rr=abs(levels[0]-entry)/risk if risk else 0
     if rr<1.5: return None,cache
     signal_ms=int(cache[entry_tf][-1][0])
+    # Outcome monitoring starts only after the entry candle has fully closed.
+    candle_duration_ms = 5 * 60 * 1000 if entry_tf == "5m" else 15 * 60 * 1000
+    monitor_start_ms = signal_ms + candle_duration_ms - 1
     reasons=[]; warnings=[]
     for tf in TIMEFRAMES:
         if analyses[tf].get("signal")==side:
@@ -105,7 +108,7 @@ def build_signal(exchange,symbol):
         "score":int(sum(analyses[tf].get("score",0) or 0 for tf in TIMEFRAMES if analyses[tf].get("signal")==side)),
         "confidence_label":"SMC_PRICE_ACTION_SETUP",
         "votes":{"buy":buy_votes,"sell":sell_votes},"reasons":reasons,"warnings":warnings,
-        "signal_candle":str(signal_ms),"signal_candle_ms":signal_ms,
+        "signal_candle":str(signal_ms),"signal_candle_ms":monitor_start_ms,
         "created_at":datetime.now(timezone.utc).isoformat()}
     return signal,cache
 
@@ -139,8 +142,10 @@ def main():
     exchange=exchange_client()
     symbols=get_universe(exchange)
     # Keep monitoring active setups even if their contracts fall out of the volume-ranked universe.
-    symbols=sorted(set(symbols).union(active_symbols()))
+    active_set=set(active_symbols())
+    symbols=sorted(set(symbols).union(active_set))
     print("WEEX USDT perpetual markets selected/monitored: {}".format(len(symbols)))
+    print("Active signal outcome checks: 1m candles; general market scan: 5m/15m/1h/4h.")
     try:
         brief = market_brief(exchange)
         state_path = "data/market_brief_state.json"
@@ -169,7 +174,20 @@ def main():
         try:
             signal,cache=build_signal(exchange,symbol)
             if cache.get("15m"):
-                events=update_outcomes(symbol,cache["15m"])
+                # Active signals get a finer 1m OHLCV check on every 5m scanner run,
+                # while broader pump/dump context continues to use closed 15m candles.
+                outcome_candles=cache["15m"]
+                if symbol in active_set:
+                    try:
+                        minute_candles=exchange.fetch_ohlcv(symbol,timeframe="1m",limit=100)
+                        if minute_candles:
+                            outcome_candles=minute_candles[:-1]  # ignore the still-forming minute
+                            print("TP/SL monitor: {} checked with {} closed 1m candles".format(
+                                symbol,len(outcome_candles)),flush=True)
+                    except Exception as monitor_error:
+                        print("1m TP/SL monitor fallback for {}: {}: {}".format(
+                            symbol,type(monitor_error).__name__,monitor_error))
+                events=update_outcomes(symbol,outcome_candles)
                 for event in events:
                     if send_signal_update(event):
                         mark_notification_sent(event["event_id"])
