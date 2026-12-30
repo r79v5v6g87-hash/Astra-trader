@@ -13,7 +13,12 @@ Astra is a manual-signal research assistant. It reads public market data and pre
 - Rejects invalid levels and setups with TP1 R:R below 1:2.
 - Deduplicates signals and journals subsequent stop/target outcomes. Same-candle stop/target ambiguity is handled conservatively by counting the stop first.
 
-## Market and news briefing\n- Checks BTC and ETH 4h structure using EMA20/EMA50 to classify broad conditions as risk-on, risk-off or mixed.\n- Reads recent public RSS headlines from CoinDesk, Cointelegraph and CryptoSlate, applies simple positive/negative keyword scoring, and sends a Telegram brief on regime/sentiment changes or at least every four hours.\n- News sentiment is a headline filter, not a verified prediction; RSS feeds can be delayed, incomplete or unavailable.\n\n## Binance Alpha
+## Market and news briefing\n- Checks BTC and ETH 4h structure using EMA20/EMA50 to classify broad conditions as risk-on, risk-off or mixed.\n- Reads recent public RSS headlines from CoinDesk, Cointelegraph and CryptoSlate, applies simple positive/negative keyword scoring, and sends a Telegram brief on regime/sentiment changes or at least every four hours.\n- News sentiment is a headline filter, not a verified prediction; RSS feeds can be delayed, incomplete or unavailable.\n\n## Official listing announcements
+- Checks Binance official spot-coin listing announcements through its public announcement feed (catalog 48).
+- Filters out futures, margin and trading-pair-only notices; sends recent official listing announcements to Telegram with the source link and deduplication.
+- Public announcement feeds can be delayed or changed by Binance. This is not a pre-listing leak or a guarantee of price movement.
+
+## Binance Alpha
 - Reads Binance's public Alpha token list without an API key.
 - Applies transparent watchlist heuristics to reported momentum, volume, liquidity and extension risk.
 - Alpha scores are not entry signals or win probabilities. Low-liquidity and already-extended tokens are flagged rather than chased.
