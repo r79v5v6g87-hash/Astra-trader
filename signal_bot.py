@@ -10,7 +10,7 @@ import pandas as pd
 from strategies import analyze_market
 from signal_journal import record_signal, update_outcomes, summary
 from intelligence_scanner import scan_alpha, load_verified_events
-from telegram_notifier import send_signal
+from telegram_notifier import send_signal, send_alpha_alert, send_text
 
 QUOTE=os.getenv("ASTRA_QUOTE","USDT")
 MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","35"))
@@ -129,12 +129,28 @@ def main():
     try:
         alpha=scan_alpha(limit=5000)
         print("\nBINANCE ALPHA WATCHLIST (screening only)")
+        alert_path="data/alerted_alpha.json"
+        try:
+            with open(alert_path,encoding="utf-8") as handle: alerted=set(json.load(handle))
+        except (OSError,ValueError): alerted=set()
         for item in alpha[:15]: print(json.dumps(item,ensure_ascii=False))
+        new_alerts=[]
+        for item in alpha:
+            if item.get("status") not in ("ALPHA_WATCH","HIGH_RISK_WATCH"): continue
+            key="{}:{}:{}".format(item.get("token_id"),item.get("status"),item.get("change_24h_pct"))
+            if key not in alerted:
+                if send_alpha_alert(item):
+                    alerted.add(key); new_alerts.append(key)
+        os.makedirs("data",exist_ok=True)
+        with open(alert_path,"w",encoding="utf-8") as handle: json.dump(sorted(alerted),handle)
+        print("New Alpha Telegram alerts: {}".format(len(new_alerts)))
     except Exception as error:
         print("Binance Alpha unavailable: {}: {}".format(type(error).__name__,error))
     events=load_verified_events()
     print("Verified TGE/unlock watchlist entries: {}".format(len(events)))
-    for event in events: print(json.dumps(event,ensure_ascii=False))
+    for event in events:
+        print(json.dumps(event,ensure_ascii=False))
+        send_text("<b>ASTRA — VERIFIED TOKEN EVENT</b>\\nProject: {}\\nType: {}\\nUTC date: {}\\nSource: {}".format(event.get("project"),event.get("event_type"),event.get("event_date_utc"),event.get("source_url")) )
     print("Journal performance: "+json.dumps(summary()))
     print("Scan complete. No exchange orders were placed.")
 
