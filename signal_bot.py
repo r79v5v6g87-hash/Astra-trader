@@ -293,25 +293,13 @@ def main():
             print("Analysis error {}: {}: {}".format(symbol,type(error).__name__,error))
         time.sleep(0.15)
     # Send only the highest-ranked fresh setups, with a hard maximum of three per UTC day.
-    daily_path="data/daily_signal_limit.json"
-    today=datetime.now(timezone.utc).date().isoformat()
-    try:
-        with open(daily_path,encoding="utf-8") as handle: daily_state=json.load(handle)
-        if daily_state.get("date") != today: daily_state={"date":today,"sent":0}
-    except (OSError,ValueError):
-        daily_state={"date":today,"sent":0}
-    remaining=max(0,3-int(daily_state.get("sent",0) or 0))
-    # Prefer stronger SMC/price-action scores; confidence is a tie-breaker only.
+    # No daily signal quota: send every unique setup that passes the strategy's quality filters.
+    # Rank candidates so the strongest opportunities are sent first.
     candidates.sort(key=lambda item:(int(item.get("score",0) or 0),int(item.get("confidence",0) or 0)),reverse=True)
     for candidate in candidates:
-        if remaining<=0: break
         if record_signal(candidate):
             found+=1
-            daily_state["sent"]=int(daily_state.get("sent",0) or 0)+1
-            remaining-=1
             send_signal(candidate)
-    os.makedirs("data",exist_ok=True)
-    with open(daily_path,"w",encoding="utf-8") as handle: json.dump(daily_state,handle)
     deliver_pending_updates()
     os.makedirs("data",exist_ok=True)
     with open(market_state_path,"w",encoding="utf-8") as handle: json.dump(sorted(alerted_market),handle)
