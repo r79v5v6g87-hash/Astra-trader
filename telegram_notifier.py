@@ -145,9 +145,12 @@ def send_market_alert(item):
         "Direction: {}".format(_safe(item.get("direction"))),
         "Price at alert: <code>{}</code>".format(_safe(item.get("price"))),
         "Time (UTC candle): {}".format(_safe(item.get("candle_timestamp"))),
-        "Score: {}/7".format(_safe(item.get("score"))),
+        "Score: {}/8".format(_safe(item.get("score"))),
         "15m change: {}%".format(_safe(item.get("change_15m_pct"))),
         "1h change: {}%".format(_safe(item.get("change_1h_pct"))),
+        "4h change: {}%".format(_safe(item.get("change_4h_pct"))),
+        "24h change: {}%".format(_safe(item.get("change_24h_pct"))),
+        "5% trigger window: {}".format(_safe(item.get("trigger_window"))),
         "Volume ratio: {}x".format(_safe(item.get("volume_ratio"))),
     ]
     if item.get("warnings"):
