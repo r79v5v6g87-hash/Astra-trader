@@ -58,60 +58,143 @@ def candles_df(exchange,symbol,timeframe):
     return (frame if len(frame)>=210 else None),closed
 
 
+
+def structure_trade_levels(raw_candles, side, entry):
+    """Build SL/TP from confirmed recent swing structure, never from an R:R target."""
+    if not raw_candles or len(raw_candles) < 30:
+        return None
+    frame = pd.DataFrame(raw_candles, columns=[
+        "timestamp", "open", "high", "low", "close", "volume"
+    ]).tail(140).reset_index(drop=True)
+    for column in ("high", "low", "close"):
+        frame[column] = pd.to_numeric(frame[column], errors="coerce")
+    frame = frame.dropna(subset=["high", "low", "close"]).reset_index(drop=True)
+    if len(frame) < 30:
+        return None
+
+    ranges = (frame["high"] - frame["low"]).tail(14)
+    atr = float(ranges.mean())
+    if atr <= 0:
+        return None
+    pad = max(atr * 0.15, entry * 0.0005)
+    min_target_gap = max(atr * 0.25, entry * 0.001)
+
+    swing_highs, swing_lows = [], []
+    # A pivot is used only after three candles have closed to its right.
+    for i in range(3, len(frame) - 3):
+        high = float(frame.at[i, "high"])
+        low = float(frame.at[i, "low"])
+        if high >= float(frame["high"].iloc[i-3:i+4].max()):
+            if high > entry + min_target_gap:
+                swing_highs.append(high)
+        if low <= float(frame["low"].iloc[i-3:i+4].min()):
+            if low < entry - pad:
+                swing_lows.append(low)
+
+    def merge_levels(values, tolerance):
+        merged = []
+        for value in sorted(values):
+            if not merged or abs(value - merged[-1][-1]) > tolerance:
+                merged.append([value])
+            else:
+                merged[-1].append(value)
+        return [sum(group) / len(group) for group in merged]
+
+    if side == "BUY":
+        supports = [x for x in swing_lows if x < entry]
+        targets = merge_levels(swing_highs, max(entry * 0.0015, atr * 0.12))
+        targets = sorted(x for x in targets if x > entry + min_target_gap)
+        if not supports or not targets:
+            return None
+        stop = max(supports) - pad
+    else:
+        resistances = [x for x in swing_highs if x > entry]
+        targets = merge_levels(swing_lows, max(entry * 0.0015, atr * 0.12))
+        targets = sorted((x for x in targets if x < entry - min_target_gap), reverse=True)
+        if not resistances or not targets:
+            return None
+        stop = min(resistances) + pad
+
+    if (side == "BUY" and not stop < entry) or (side == "SELL" and not stop > entry):
+        return None
+    # Targets are actual recent swing levels; do not invent ATR-projection targets.
+    return {
+        "stop_loss": float(stop),
+        "targets": [float(x) for x in targets[:4]],
+        "atr": atr,
+        "stop_basis": "confirmed_recent_swing_plus_buffer",
+        "target_basis": "confirmed_recent_swing_levels",
+    }
+
+
 def build_signal(exchange,symbol):
-    analyses={}; cache={}
+    analyses={}; cache={}; frames={}
     for timeframe in TIMEFRAMES:
-        frame,raw=candles_df(exchange,symbol,timeframe); cache[timeframe]=raw
+        frame,raw=candles_df(exchange,symbol,timeframe)
+        cache[timeframe]=raw
+        frames[timeframe]=frame
         analyses[timeframe]=analyze_market(frame) if frame is not None else {
             "signal":"WAIT","warnings":["insufficient closed candles"]}
+
     buy_votes=sum(1 for x in analyses.values() if x.get("signal")=="BUY")
     sell_votes=sum(1 for x in analyses.values() if x.get("signal")=="SELL")
     primary=analyses["15m"].get("signal")
     fast=analyses["5m"].get("signal")
-    if primary in ("BUY","SELL"):
-        side=primary; entry_tf="15m"
-    elif fast in ("BUY","SELL"):
-        side=fast; entry_tf="5m"
-    else:
+    higher_1h=analyses["1h"].get("signal")
+    higher_4h=analyses["4h"].get("signal")
+
+    # Require a 15m setup plus at least one higher-timeframe confirmation.
+    # 5m may confirm or remain neutral, but must not contradict the setup.
+    if primary not in ("BUY","SELL"):
         return None,cache
-    if primary in ("BUY","SELL") and fast in ("BUY","SELL") and primary != fast:
+    side=primary
+    if fast in ("BUY","SELL") and fast != side:
         return None,cache
-    base=analyses[entry_tf]
-    try: entry=float(base.get("price")); stop=float(base.get("stop_loss"))
-    except (TypeError,ValueError): return None,cache
-    if (side=="BUY" and not stop<entry) or (side=="SELL" and not stop>entry): return None,cache
-    raw_targets=base.get("targets") or []
-    levels=[]
-    for target in raw_targets[:4]:
-        try: levels.append(float(target["price"]))
-        except (KeyError,TypeError,ValueError): pass
-    levels=sorted(set(x for x in levels if x>entry)) if side=="BUY" else sorted(set(x for x in levels if x<entry),reverse=True)
-    if not levels: return None,cache
-    risk=abs(entry-stop); rr=abs(levels[0]-entry)/risk if risk else 0
-    if rr<1.5: return None,cache
-    signal_ms=int(cache[entry_tf][-1][0])
-    # Outcome monitoring starts only after the entry candle has fully closed.
-    candle_duration_ms = 5 * 60 * 1000 if entry_tf == "5m" else 15 * 60 * 1000
-    monitor_start_ms = signal_ms + candle_duration_ms - 1
+    if side not in (higher_1h,higher_4h):
+        return None,cache
+
+    base=analyses["15m"]
+    try:
+        entry=float(base.get("price"))
+    except (TypeError,ValueError):
+        return None,cache
+
+    plan=structure_trade_levels(cache["15m"],side,entry)
+    if not plan:
+        return None,cache
+    stop=float(plan["stop_loss"])
+    levels=plan["targets"]
+    if (side=="BUY" and not stop<entry) or (side=="SELL" and not stop>entry):
+        return None,cache
+
+    risk=abs(entry-stop)
+    if risk<=0 or not levels:
+        return None,cache
+    rr=abs(levels[0]-entry)/risk
+
+    signal_ms=int(cache["15m"][-1][0])
+    monitor_start_ms=signal_ms+15*60*1000-1
     reasons=[]; warnings=[]
     for tf in TIMEFRAMES:
         if analyses[tf].get("signal")==side:
             reasons.extend(["{}: {}".format(tf,r) for r in analyses[tf].get("reasons",[])[:6]])
         warnings.extend(["{}: {}".format(tf,w) for w in analyses[tf].get("warnings",[])[:3]])
-    higher=analyses["1h"].get("signal"), analyses["4h"].get("signal")
-    if side not in higher:
-        warnings.append("1h/4h do not confirm; setup is driven by 15m/5m price action and SMC")
-    signal={"symbol":symbol,"side":side,"entry_timeframe":entry_tf,"entry":entry,"stop_loss":stop,
+
+    signal={"symbol":symbol,"side":side,"entry_timeframe":"15m","entry":entry,"stop_loss":stop,
         "tp1":levels[0],"tp2":levels[1] if len(levels)>1 else None,
         "tp3":levels[2] if len(levels)>2 else None,"tp4":levels[3] if len(levels)>3 else None,
         "risk_reward_tp1":round(rr,2),
         "score":int(sum(analyses[tf].get("score",0) or 0 for tf in TIMEFRAMES if analyses[tf].get("signal")==side)),
-        "confidence_label":"SMC_PRICE_ACTION_SETUP",
-        "votes":{"buy":buy_votes,"sell":sell_votes},"reasons":reasons,"warnings":warnings,
+        "confidence_label":"SMC_PRICE_ACTION_HTF_CONFIRMED",
+        "votes":{"buy":buy_votes,"sell":sell_votes},
+        "reasons":reasons,
+        "warnings":warnings,
+        "stop_basis":plan["stop_basis"],
+        "target_basis":plan["target_basis"],
+        "target_note":"TP levels are recent confirmed swing/liquidity structure; R:R is displayed for information, not used as the target generator or a fixed 1:2 gate.",
         "signal_candle":str(signal_ms),"signal_candle_ms":monitor_start_ms,
         "created_at":datetime.now(timezone.utc).isoformat()}
     return signal,cache
-
 
 def print_signal(s):
     print("\n"+"="*68)
