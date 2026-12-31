@@ -73,11 +73,18 @@ def structure_trade_levels(raw_candles, side, entry):
     if len(frame) < 30:
         return None
 
-    ranges = (frame["high"] - frame["low"]).tail(14)
-    atr = float(ranges.mean())
-    if atr <= 0:
+    # Use True Range (including gaps), not candle high-low alone.
+    previous_close = frame["close"].shift(1)
+    true_range = pd.concat([
+        frame["high"] - frame["low"],
+        (frame["high"] - previous_close).abs(),
+        (frame["low"] - previous_close).abs(),
+    ], axis=1).max(axis=1)
+    atr = float(true_range.tail(14).mean())
+    if not pd.notna(atr) or atr <= 0:
         return None
-    pad = max(atr * 0.15, entry * 0.0005)
+    # Keep the stop beyond structure with a volatility-aware buffer.
+    pad = max(atr * 0.25, entry * 0.0005)
     min_target_gap = max(atr * 0.25, entry * 0.001)
 
     swing_highs, swing_lows = [], []
@@ -118,14 +125,33 @@ def structure_trade_levels(raw_candles, side, entry):
 
     if (side == "BUY" and not stop < entry) or (side == "SELL" and not stop > entry):
         return None
+    stop_distance_atr = abs(entry - stop) / atr
+    # Reject stops that sit inside normal market noise or are so wide that
+    # the structure is no longer a sensible entry. Never pull a stop inward
+    # just to manufacture a smaller risk number.
+    min_stop_atr = float(os.getenv("ASTRA_MIN_STOP_ATR", "0.60"))
+    max_stop_atr = float(os.getenv("ASTRA_MAX_STOP_ATR", "2.50"))
+    if not min_stop_atr <= stop_distance_atr <= max_stop_atr:
+        return None
     # Targets are actual recent swing levels; do not invent ATR-projection targets.
     return {
         "stop_loss": float(stop),
         "targets": [float(x) for x in targets[:4]],
         "atr": atr,
-        "stop_basis": "confirmed_recent_swing_plus_buffer",
+        "stop_distance_atr": round(float(stop_distance_atr), 3),
+        "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
         "target_basis": "confirmed_recent_swing_levels",
     }
+
+
+def timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
+    """Require 5m execution + 15m setup + 1h trend agreement; 4h may be neutral but not opposed."""
+    if side not in ("BUY", "SELL") or primary != side:
+        return False
+    if fast != side or higher_1h != side:
+        return False
+    opposite = "SELL" if side == "BUY" else "BUY"
+    return higher_4h != opposite
 
 
 def build_signal(exchange,symbol):
@@ -144,14 +170,10 @@ def build_signal(exchange,symbol):
     higher_1h=analyses["1h"].get("signal")
     higher_4h=analyses["4h"].get("signal")
 
-    # Require a 15m setup and confirmation from either a higher timeframe
-    # (1h/4h) or the 5m execution timeframe. A direct 5m contradiction rejects it.
-    if primary not in ("BUY","SELL"):
-        return None,cache
+    # Require the 5m execution trigger, 15m setup and 1h trend to agree.
+    # The 4h trend may be neutral, but it must never directly oppose the trade.
     side=primary
-    if fast in ("BUY","SELL") and fast != side:
-        return None,cache
-    if side not in (higher_1h,higher_4h) and fast != side:
+    if not timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
         return None,cache
 
     base=analyses["15m"]
@@ -204,6 +226,8 @@ def build_signal(exchange,symbol):
         "reasons":reasons,
         "warnings":warnings,
         "stop_basis":plan["stop_basis"],
+        "stop_distance_atr":plan["stop_distance_atr"],
+        "atr":plan["atr"],
         "target_basis":plan["target_basis"],
         "target_note":"Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
         "signal_candle":str(signal_ms),"signal_candle_ms":monitor_start_ms,
