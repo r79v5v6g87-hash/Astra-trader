@@ -1,43 +1,5 @@
 {
-  "active": {
-    "PONS/USDT:USDT:SELL:1798694100000": {
-      "symbol": "PONS/USDT:USDT",
-      "side": "SELL",
-      "entry_timeframe": "15m",
-      "entry": 0.123,
-      "stop_loss": 0.1240575,
-      "tp1": 0.12054999999999999,
-      "tp2": 0.12,
-      "tp3": null,
-      "tp4": null,
-      "risk_reward_tp1": 2.32,
-      "score": 9,
-      "confidence_label": "SMC_PRICE_ACTION_HTF_CONFIRMED",
-      "votes": {
-        "buy": 0,
-        "sell": 2
-      },
-      "reasons": [
-        "15m: Price is above EMA200 (context only)",
-        "15m: Bearish Break of Structure",
-        "15m: Bearish Change of Character",
-        "4h: Price is below EMA200 (context only)",
-        "4h: Bearish liquidity sweep",
-        "4h: Bullish Fair Value Gap",
-        "4h: Bearish rejection candle"
-      ],
-      "warnings": [],
-      "stop_basis": "confirmed_recent_swing_plus_buffer",
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798694100000",
-      "signal_candle_ms": 1798694999999,
-      "created_at": "2026-12-31T05:39:17.834869+00:00",
-      "id": "PONS/USDT:USDT:SELL:1798694100000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    }
-  },
+  "active": {},
   "closed": [
     {
       "symbol": "WLD/USDT:USDT",
@@ -1066,6 +1028,49 @@
       "exit_price": 0.045336214285714285,
       "closed_at": "2026-12-31T06:34:09.718637+00:00",
       "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "PONS/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "15m",
+      "entry": 0.123,
+      "stop_loss": 0.1240575,
+      "tp1": 0.12054999999999999,
+      "tp2": 0.12,
+      "tp3": null,
+      "tp4": null,
+      "risk_reward_tp1": 2.32,
+      "score": 9,
+      "confidence_label": "SMC_PRICE_ACTION_HTF_CONFIRMED",
+      "votes": {
+        "buy": 0,
+        "sell": 2
+      },
+      "reasons": [
+        "15m: Price is above EMA200 (context only)",
+        "15m: Bearish Break of Structure",
+        "15m: Bearish Change of Character",
+        "4h: Price is below EMA200 (context only)",
+        "4h: Bearish liquidity sweep",
+        "4h: Bullish Fair Value Gap",
+        "4h: Bearish rejection candle"
+      ],
+      "warnings": [],
+      "stop_basis": "confirmed_recent_swing_plus_buffer",
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798694100000",
+      "signal_candle_ms": 1798694999999,
+      "created_at": "2026-12-31T05:39:17.834869+00:00",
+      "id": "PONS/USDT:USDT:SELL:1798694100000",
+      "status": "TARGETS_COMPLETE",
+      "reached_targets": [
+        1,
+        2
+      ],
+      "last_target_price": 0.12,
+      "closed_at": "2026-12-31T07:31:01.892151+00:00",
+      "outcome": "ALL_TARGETS_HIT"
     }
   ],
   "pending_notifications": {}
