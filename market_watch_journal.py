@@ -48,7 +48,8 @@ def record_watch(item):
 
 
 def evaluate_watches(symbol, candles):
-    """Evaluate due horizons using the first closed 15m candle at/after each horizon."""
+    """Confirm a pump/dump once a closed 15m candle moves 2%, then send
+    scheduled 1H/4H/24H follow-up reports."""
     if not candles:
         return []
     data = _read()
@@ -57,7 +58,23 @@ def evaluate_watches(symbol, candles):
         if item.get("symbol") != symbol:
             continue
         start = int(item["alert_timestamp_ms"])
+        alert_price = float(item["alert_price"])
         reported = set(item.get("reported", []))
+        after_alert = [c for c in candles if int(c[0]) >= start]
+        if "CONFIRMED" not in reported:
+            for candle in after_alert:
+                final_price = float(candle[4])
+                change = (final_price / alert_price - 1.0) * 100.0
+                reached = change >= MIN_MOVE_PCT if item["direction"] == "UP" else change <= -MIN_MOVE_PCT
+                if reached:
+                    events.append({
+                        "symbol": symbol, "direction": item["direction"], "status": item.get("status"),
+                        "horizon": "EARLY CONFIRMATION", "alert_price": alert_price,
+                        "final_price": final_price, "change_pct": round(change, 2),
+                        "verdict": "SUCCESS", "score": item.get("score"), "kind": "CONFIRMED"
+                    })
+                    reported.add("CONFIRMED")
+                    break
         for label, seconds in HORIZONS:
             if label in reported:
                 continue
@@ -67,18 +84,13 @@ def evaluate_watches(symbol, candles):
                 continue
             candle = eligible[0]
             final_price = float(candle[4])
-            change = (final_price / float(item["alert_price"]) - 1.0) * 100.0
+            change = (final_price / alert_price - 1.0) * 100.0
             direction_ok = change >= MIN_MOVE_PCT if item["direction"] == "UP" else change <= -MIN_MOVE_PCT
             opposite = change <= -MIN_MOVE_PCT if item["direction"] == "UP" else change >= MIN_MOVE_PCT
-            if direction_ok:
-                verdict = "SUCCESS"
-            elif opposite:
-                verdict = "WRONG_DIRECTION"
-            else:
-                verdict = "NO_CLEAR_MOVE"
+            verdict = "SUCCESS" if direction_ok else "WRONG_DIRECTION" if opposite else "NO_CLEAR_MOVE"
             events.append({
                 "symbol": symbol, "direction": item["direction"], "status": item.get("status"),
-                "horizon": label, "alert_price": item["alert_price"],
+                "horizon": label, "alert_price": alert_price,
                 "final_price": final_price, "change_pct": round(change, 2),
                 "verdict": verdict, "score": item.get("score")
             })
