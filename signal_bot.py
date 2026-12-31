@@ -145,13 +145,24 @@ def structure_trade_levels(raw_candles, side, entry):
 
 
 def timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
-    """Require 5m execution + 15m setup + 1h trend agreement; 4h may be neutral but not opposed."""
+    """Use 15m as setup direction; reject only a conflicting 5m trigger or broad HTF opposition."""
     if side not in ("BUY", "SELL") or primary != side:
         return False
-    if fast != side or higher_1h != side:
-        return False
+
     opposite = "SELL" if side == "BUY" else "BUY"
-    return higher_4h != opposite
+
+    # A strong opposite 5m signal means the entry trigger is moving against the setup.
+    # WAIT on 5m is allowed; it must not be treated as an opposite directional signal.
+    if fast == opposite:
+        return False
+
+    # Do not demand all timeframes to agree. A single opposing higher timeframe
+    # is context/risk, not an automatic veto. Reject only when BOTH 1h and 4h
+    # independently produce a strong signal against the 15m setup.
+    if higher_1h == opposite and higher_4h == opposite:
+        return False
+
+    return True
 
 
 def build_signal(exchange,symbol):
@@ -211,6 +222,11 @@ def build_signal(exchange,symbol):
     signal_ms=int(cache["15m"][-1][0])
     monitor_start_ms=signal_ms+15*60*1000-1
     reasons=[]; warnings=[]
+    opposite = "SELL" if side == "BUY" else "BUY"
+    if fast == "WAIT":
+        warnings.append("5m trigger is neutral; entry timing needs manual confirmation")
+    if higher_1h == opposite or higher_4h == opposite:
+        warnings.append("One higher timeframe opposes the 15m setup; treat as added risk, not full confirmation")
     for tf in TIMEFRAMES:
         if analyses[tf].get("signal")==side:
             reasons.extend(["{}: {}".format(tf,r) for r in analyses[tf].get("reasons",[])[:6]])
@@ -221,7 +237,8 @@ def build_signal(exchange,symbol):
         "tp3":levels[2] if len(levels)>2 else None,"tp4":levels[3] if len(levels)>3 else None,
         "risk_reward_tp1":round(rr,2),
         "score":int(sum(analyses[tf].get("score",0) or 0 for tf in TIMEFRAMES if analyses[tf].get("signal")==side)),
-        "confidence_label":"SMC_PRICE_ACTION_HTF_CONFIRMED",
+        "confidence_label":"SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
+        "timeframe_context":{"5m":fast,"15m":primary,"1h":higher_1h,"4h":higher_4h},
         "votes":{"buy":buy_votes,"sell":sell_votes},
         "reasons":reasons,
         "warnings":warnings,
