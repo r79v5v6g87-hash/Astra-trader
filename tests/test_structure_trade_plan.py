@@ -33,9 +33,10 @@ class StructureTradePlanTests(unittest.TestCase):
         self.assertLessEqual(plan["stop_distance_atr"], 2.50)
 
     def test_timeframe_alignment_requires_fast_trigger_and_vetoes_higher_opposition(self):
-        # 5m trigger and 15m setup must agree; neutral higher frames are acceptable.
-        self.assertTrue(timeframe_alignment_ok("BUY", "BUY", "BUY", "WAIT", "WAIT"))
-        self.assertTrue(timeframe_alignment_ok("SELL", "SELL", "SELL", "WAIT", "WAIT"))
+        # 5m and 15m must agree, plus at least one higher timeframe must confirm.
+        self.assertTrue(timeframe_alignment_ok("BUY", "BUY", "BUY", "BUY", "WAIT"))
+        self.assertTrue(timeframe_alignment_ok("SELL", "SELL", "SELL", "WAIT", "SELL"))
+        self.assertFalse(timeframe_alignment_ok("BUY", "BUY", "BUY", "WAIT", "WAIT"))
         # A neutral or opposing 5m trigger is not an entry confirmation.
         self.assertFalse(timeframe_alignment_ok("BUY", "WAIT", "BUY", "BUY", "WAIT"))
         self.assertFalse(timeframe_alignment_ok("BUY", "SELL", "BUY", "BUY", "WAIT"))
