@@ -32,12 +32,17 @@ class StructureTradePlanTests(unittest.TestCase):
         self.assertGreaterEqual(plan["stop_distance_atr"], 0.60)
         self.assertLessEqual(plan["stop_distance_atr"], 2.50)
 
-    def test_timeframe_alignment_requires_5m_15m_1h(self):
-        self.assertTrue(timeframe_alignment_ok("BUY", "BUY", "BUY", "BUY", "WAIT"))
-        self.assertFalse(timeframe_alignment_ok("BUY", "BUY", "BUY", "WAIT", "BUY"))
-        self.assertFalse(timeframe_alignment_ok("BUY", "BUY", "BUY", "SELL", "BUY"))
+    def test_timeframe_alignment_uses_context_not_all_timeframe_veto(self):
+        # 15m setup + 5m trigger agree; 1h/4h may be neutral.
+        self.assertTrue(timeframe_alignment_ok("BUY", "BUY", "BUY", "WAIT", "WAIT"))
+        # A neutral 5m or one opposing higher timeframe does not automatically veto.
+        self.assertTrue(timeframe_alignment_ok("BUY", "WAIT", "BUY", "BUY", "WAIT"))
+        self.assertTrue(timeframe_alignment_ok("BUY", "BUY", "BUY", "SELL", "WAIT"))
+        self.assertTrue(timeframe_alignment_ok("BUY", "BUY", "BUY", "WAIT", "SELL"))
+        # Reject a clear opposing 5m trigger or broad opposition on BOTH higher frames.
         self.assertFalse(timeframe_alignment_ok("BUY", "SELL", "BUY", "BUY", "WAIT"))
-        self.assertFalse(timeframe_alignment_ok("SELL", "SELL", "SELL", "SELL", "BUY"))
+        self.assertFalse(timeframe_alignment_ok("BUY", "BUY", "BUY", "SELL", "SELL"))
+        self.assertFalse(timeframe_alignment_ok("SELL", "SELL", "WAIT", "SELL", "SELL"))
 
     def test_insufficient_data_returns_no_plan(self):
         self.assertIsNone(structure_trade_levels(self.candles[:20], "BUY", 100.0))
