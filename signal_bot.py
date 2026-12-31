@@ -305,8 +305,21 @@ def main():
     candidates=[]; found=0; market_alerts=0
     market_state_path="data/alerted_market.json"
     try:
-        with open(market_state_path,encoding="utf-8") as handle: alerted_market=set(json.load(handle))
-    except (OSError,ValueError): alerted_market=set()
+        with open(market_state_path,encoding="utf-8") as handle:
+            saved_market_state=json.load(handle)
+        if isinstance(saved_market_state,dict):
+            alerted_market={str(key):float(value) for key,value in saved_market_state.items()}
+        else:
+            # Migrate the older list of symbol:status:candle keys. Treat
+            # previous alerts as recent so the first new scan does not repeat them.
+            alerted_market={}
+            for old_key in saved_market_state if isinstance(saved_market_state,list) else []:
+                parts=str(old_key).rsplit(":",2)
+                if len(parts)==3:
+                    alerted_market["{}:{}".format(parts[0],parts[1])]=time.time()
+    except (OSError,ValueError,TypeError):
+        alerted_market={}
+    market_alert_cooldown_seconds=4*60*60
     for index,symbol in enumerate(symbols,1):
         print("[{}/{}] {}".format(index,len(symbols),symbol),flush=True)
         try:
@@ -335,10 +348,13 @@ def main():
                     send_market_outcome(outcome)
                 watch=analyze_market_watch(cache["15m"],symbol)
                 if watch:
-                    key="{}:{}:{}".format(symbol,watch["status"],watch.get("candle_timestamp"))
+                    # One alert per symbol/direction per 4 hours; a new opposite
+                    # direction is a meaningful change and can alert immediately.
+                    key="{}:{}".format(symbol,watch["status"])
+                    last_alert=float(alerted_market.get(key,0) or 0)
                     print("MARKET WATCH: "+json.dumps(watch,ensure_ascii=False))
-                    if key not in alerted_market and send_market_alert(watch):
-                        alerted_market.add(key); market_alerts+=1
+                    if time.time()-last_alert >= market_alert_cooldown_seconds and send_market_alert(watch):
+                        alerted_market[key]=time.time(); market_alerts+=1
                         record_watch(watch)
             else:
                 # Expiry checks still run when no candle data is returned.
@@ -362,7 +378,7 @@ def main():
             send_signal(candidate)
     deliver_pending_updates()
     os.makedirs("data",exist_ok=True)
-    with open(market_state_path,"w",encoding="utf-8") as handle: json.dump(sorted(alerted_market),handle)
+    with open(market_state_path,"w",encoding="utf-8") as handle: json.dump(alerted_market,handle)
     print("\nNew confirmed signals recorded: {}".format(found))
     print("New pump/dump market alerts sent: {}".format(market_alerts))
     try:
