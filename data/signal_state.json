@@ -1,72 +1,5 @@
 {
   "active": {
-    "MANA/USDT:USDT:BUY:1798647900000": {
-      "symbol": "MANA/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "5m",
-      "entry": 0.04342,
-      "stop_loss": 0.042680406059896515,
-      "tp1": 0.045,
-      "tp2": 0.04508,
-      "tp3": 0.04515,
-      "tp4": 0.04516,
-      "risk_reward_tp1": 2.14,
-      "score": 5,
-      "confidence_label": "SMC_PRICE_ACTION_SETUP",
-      "votes": {
-        "buy": 1,
-        "sell": 1
-      },
-      "reasons": [
-        "5m: Price is below EMA200 (context only)",
-        "5m: Bullish Break of Structure",
-        "5m: Bullish Change of Character"
-      ],
-      "warnings": [
-        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
-      ],
-      "signal_candle": "1798647900000",
-      "signal_candle_ms": 1798647900000,
-      "created_at": "2026-12-30T16:32:37.781685+00:00",
-      "id": "MANA/USDT:USDT:BUY:1798647900000",
-      "status": "TP1",
-      "reached_targets": [
-        1
-      ],
-      "last_target_price": 0.045
-    },
-    "MANA/USDT:USDT:BUY:1798665600000": {
-      "symbol": "MANA/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "5m",
-      "entry": 0.04455,
-      "stop_loss": 0.044200892074385156,
-      "tp1": 0.04518,
-      "tp2": 0.04521,
-      "tp3": 0.04522,
-      "tp4": 0.04524,
-      "risk_reward_tp1": 1.8,
-      "score": 5,
-      "confidence_label": "SMC_PRICE_ACTION_SETUP",
-      "votes": {
-        "buy": 1,
-        "sell": 0
-      },
-      "reasons": [
-        "5m: Price is above EMA200 (context only)",
-        "5m: Bullish Break of Structure",
-        "5m: Bullish engulfing price action"
-      ],
-      "warnings": [
-        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
-      ],
-      "signal_candle": "1798665600000",
-      "signal_candle_ms": 1798665899999,
-      "created_at": "2026-12-30T21:27:34.338690+00:00",
-      "id": "MANA/USDT:USDT:BUY:1798665600000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    },
     "RED/USDT:USDT:SELL:1798664400000": {
       "symbol": "RED/USDT:USDT",
       "side": "SELL",
@@ -132,71 +65,6 @@
       "signal_candle_ms": 1798668899999,
       "created_at": "2026-12-30T22:29:14.869224+00:00",
       "id": "UNITREE/USDT:USDT:BUY:1798668000000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    },
-    "CROSS/USDT:USDT:SELL:1798672500000": {
-      "symbol": "CROSS/USDT:USDT",
-      "side": "SELL",
-      "entry_timeframe": "5m",
-      "entry": 0.09724,
-      "stop_loss": 0.09760281688528152,
-      "tp1": 0.09617,
-      "tp2": 0.09587,
-      "tp3": 0.09579,
-      "tp4": 0.09576,
-      "risk_reward_tp1": 2.95,
-      "score": 5,
-      "confidence_label": "SMC_PRICE_ACTION_SETUP",
-      "votes": {
-        "buy": 0,
-        "sell": 1
-      },
-      "reasons": [
-        "5m: Price is below EMA200 (context only)",
-        "5m: Bearish Break of Structure",
-        "5m: Bullish liquidity sweep",
-        "5m: Bearish rejection candle"
-      ],
-      "warnings": [
-        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
-      ],
-      "signal_candle": "1798672500000",
-      "signal_candle_ms": 1798672799999,
-      "created_at": "2026-12-30T23:24:12.884773+00:00",
-      "id": "CROSS/USDT:USDT:SELL:1798672500000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    },
-    "UNITREE/USDT:USDT:SELL:1798672800000": {
-      "symbol": "UNITREE/USDT:USDT",
-      "side": "SELL",
-      "entry_timeframe": "5m",
-      "entry": 99.03,
-      "stop_loss": 99.1469202784339,
-      "tp1": 98.65,
-      "tp2": 98.6,
-      "tp3": 98.47,
-      "tp4": 98.34,
-      "risk_reward_tp1": 3.25,
-      "score": 5,
-      "confidence_label": "SMC_PRICE_ACTION_SETUP",
-      "votes": {
-        "buy": 0,
-        "sell": 1
-      },
-      "reasons": [
-        "5m: Price is below EMA200 (context only)",
-        "5m: Bearish Break of Structure",
-        "5m: Bearish engulfing price action"
-      ],
-      "warnings": [
-        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
-      ],
-      "signal_candle": "1798672800000",
-      "signal_candle_ms": 1798673099999,
-      "created_at": "2026-12-30T23:25:19.102077+00:00",
-      "id": "UNITREE/USDT:USDT:SELL:1798672800000",
       "status": "ACTIVE",
       "reached_targets": []
     }
@@ -772,6 +640,157 @@
       "exit_price": 0.04584764470521342,
       "closed_at": "2026-12-30T22:28:02.355891+00:00",
       "outcome": "STOP_AFTER_TP"
+    },
+    {
+      "symbol": "CROSS/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "5m",
+      "entry": 0.09724,
+      "stop_loss": 0.09760281688528152,
+      "tp1": 0.09617,
+      "tp2": 0.09587,
+      "tp3": 0.09579,
+      "tp4": 0.09576,
+      "risk_reward_tp1": 2.95,
+      "score": 5,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 0,
+        "sell": 1
+      },
+      "reasons": [
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bearish Break of Structure",
+        "5m: Bullish liquidity sweep",
+        "5m: Bearish rejection candle"
+      ],
+      "warnings": [
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798672500000",
+      "signal_candle_ms": 1798672799999,
+      "created_at": "2026-12-30T23:24:12.884773+00:00",
+      "id": "CROSS/USDT:USDT:SELL:1798672500000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 0.09760281688528152,
+      "closed_at": "2026-12-31T00:25:10.720591+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "MANA/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "5m",
+      "entry": 0.04342,
+      "stop_loss": 0.042680406059896515,
+      "tp1": 0.045,
+      "tp2": 0.04508,
+      "tp3": 0.04515,
+      "tp4": 0.04516,
+      "risk_reward_tp1": 2.14,
+      "score": 5,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 1,
+        "sell": 1
+      },
+      "reasons": [
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bullish Break of Structure",
+        "5m: Bullish Change of Character"
+      ],
+      "warnings": [
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798647900000",
+      "signal_candle_ms": 1798647900000,
+      "created_at": "2026-12-30T16:32:37.781685+00:00",
+      "id": "MANA/USDT:USDT:BUY:1798647900000",
+      "status": "TARGETS_COMPLETE",
+      "reached_targets": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "last_target_price": 0.04516,
+      "closed_at": "2026-12-31T00:25:42.027434+00:00",
+      "outcome": "ALL_TARGETS_HIT"
+    },
+    {
+      "symbol": "MANA/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "5m",
+      "entry": 0.04455,
+      "stop_loss": 0.044200892074385156,
+      "tp1": 0.04518,
+      "tp2": 0.04521,
+      "tp3": 0.04522,
+      "tp4": 0.04524,
+      "risk_reward_tp1": 1.8,
+      "score": 5,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 1,
+        "sell": 0
+      },
+      "reasons": [
+        "5m: Price is above EMA200 (context only)",
+        "5m: Bullish Break of Structure",
+        "5m: Bullish engulfing price action"
+      ],
+      "warnings": [
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798665600000",
+      "signal_candle_ms": 1798665899999,
+      "created_at": "2026-12-30T21:27:34.338690+00:00",
+      "id": "MANA/USDT:USDT:BUY:1798665600000",
+      "status": "TARGETS_COMPLETE",
+      "reached_targets": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "last_target_price": 0.04524,
+      "closed_at": "2026-12-31T00:25:42.027518+00:00",
+      "outcome": "ALL_TARGETS_HIT"
+    },
+    {
+      "symbol": "UNITREE/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "5m",
+      "entry": 99.03,
+      "stop_loss": 99.1469202784339,
+      "tp1": 98.65,
+      "tp2": 98.6,
+      "tp3": 98.47,
+      "tp4": 98.34,
+      "risk_reward_tp1": 3.25,
+      "score": 5,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 0,
+        "sell": 1
+      },
+      "reasons": [
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bearish Break of Structure",
+        "5m: Bearish engulfing price action"
+      ],
+      "warnings": [
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798672800000",
+      "signal_candle_ms": 1798673099999,
+      "created_at": "2026-12-30T23:25:19.102077+00:00",
+      "id": "UNITREE/USDT:USDT:SELL:1798672800000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 99.1469202784339,
+      "closed_at": "2026-12-31T00:26:22.524652+00:00",
+      "outcome": "STOP_FIRST"
     }
   ],
   "pending_notifications": {}
