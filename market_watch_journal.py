@@ -48,7 +48,7 @@ def record_watch(item):
 
 
 def evaluate_watches(symbol, candles):
-    """Confirm a pump/dump once a closed 15m candle moves 2%, then send
+    """Confirm a pump/dump once a closed 15m candle moves 5%, then send
     scheduled 1H/4H/24H follow-up reports."""
     if not candles:
         return []
