@@ -178,16 +178,35 @@ def update_outcomes(symbol, candles):
 
 
 def summary():
+    """Return outcome statistics and TP1-based win rate without counting unresolved cases."""
     state = read_state()
-    closed = state["closed"]
-    wins = sum(1 for item in closed if item.get("outcome") == "ALL_TARGETS_HIT")
-    stopped = sum(1 for item in closed if item.get("status") == "STOPPED")
-    ambiguous = sum(1 for item in closed if item.get("status") == "AMBIGUOUS")
+    all_items = list(state["active"].values()) + list(state["closed"])
+    tp1_wins = sum(
+        1 for item in all_items
+        if 1 in (item.get("reached_targets") or [])
+        or item.get("outcome") == "ALL_TARGETS_HIT"
+    )
+    sl_before_tp1 = sum(
+        1 for item in state["closed"]
+        if item.get("status") == "STOPPED"
+        and 1 not in (item.get("reached_targets") or [])
+        and item.get("outcome") == "STOP_FIRST"
+    )
+    resolved = tp1_wins + sl_before_tp1
+    win_rate = round((tp1_wins / resolved) * 100, 2) if resolved else None
+    stopped = sum(1 for item in state["closed"] if item.get("status") == "STOPPED")
+    ambiguous = sum(1 for item in state["closed"] if item.get("status") == "AMBIGUOUS")
+    expired = sum(1 for item in state["closed"] if item.get("status") == "EXPIRED")
     return {
         "active": len(state["active"]),
-        "closed": len(closed),
-        "all_targets_hit": wins,
+        "closed": len(state["closed"]),
+        "tp1_wins": tp1_wins,
+        "sl_before_tp1": sl_before_tp1,
+        "resolved_for_win_rate": resolved,
+        "win_rate_pct": win_rate,
+        "all_targets_hit": sum(1 for item in state["closed"] if item.get("outcome") == "ALL_TARGETS_HIT"),
         "stopped": stopped,
         "ambiguous": ambiguous,
+        "expired": expired,
         "pending_telegram_updates": len(state["pending_notifications"]),
     }
