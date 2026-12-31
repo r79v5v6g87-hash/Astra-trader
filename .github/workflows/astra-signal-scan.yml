@@ -1,4 +1,5 @@
 name: Astra Signal Scanner
+# Manual validation trigger: run scanner on push.
 
 on:
   workflow_dispatch:
