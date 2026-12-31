@@ -145,28 +145,23 @@ def structure_trade_levels(raw_candles, side, entry):
 
 
 def timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
-    """Use 15m as setup direction; reject only a conflicting 5m trigger or broad HTF opposition."""
+    """Require a real 5m trigger for the 15m setup; higher-timeframe opposition is a veto."""
     if side not in ("BUY", "SELL") or primary != side:
         return False
-
     opposite = "SELL" if side == "BUY" else "BUY"
 
-    # A strong opposite 5m signal means the entry trigger is moving against the setup.
-    # WAIT on 5m is allowed; it must not be treated as an opposite directional signal.
-    if fast == opposite:
+    # A WAIT is not confirmation: the 5m execution trigger must agree with 15m.
+    if fast != side:
         return False
 
-    # Do not demand all timeframes to agree. A single opposing higher timeframe
-    # is context/risk, not an automatic veto. Reject only when BOTH 1h and 4h
-    # independently produce a strong signal against the 15m setup.
-    if higher_1h == opposite and higher_4h == opposite:
+    # Do not enter directly against an established 1h or 4h directional signal.
+    if higher_1h == opposite or higher_4h == opposite:
         return False
-
     return True
 
 
 def entry_quality_ok(side, analyses):
-    """Reject weak/late entries while keeping 5m OR 1h confirmation sufficient."""
+    """Demand aligned 5m/15m direction, meaningful SMC/price-action evidence and strength."""
     if side not in ("BUY", "SELL"):
         return False
     primary = analyses.get("15m", {})
@@ -175,29 +170,41 @@ def entry_quality_ok(side, analyses):
     higher_4h = analyses.get("4h", {})
     opposite = "SELL" if side == "BUY" else "BUY"
 
-    # Never enter against an active 5m trigger or against both higher timeframes.
-    if fast.get("signal") == opposite:
+    if primary.get("signal") != side or fast.get("signal") != side:
         return False
-    if higher_1h.get("signal") == opposite and higher_4h.get("signal") == opposite:
-        return False
-
-    # Require independent confirmation from either the execution timeframe or 1h.
-    # A neutral 5m is acceptable only when 1h confirms the 15m setup.
-    if fast.get("signal") != side and higher_1h.get("signal") != side:
+    if higher_1h.get("signal") == opposite or higher_4h.get("signal") == opposite:
         return False
 
-    # Avoid chasing an already stretched 15m setup.
-    base_warnings = " ".join(str(x) for x in primary.get("warnings", [] )).lower()
+    # Reject chasing after an extended 15m move.
+    base_warnings = " ".join(str(x) for x in primary.get("warnings", [])).lower()
     if "overbought; avoid chasing" in base_warnings or "oversold; avoid chasing" in base_warnings:
         return False
 
-    directional_score = sum(
-        int(analyses.get(tf, {}).get("score", 0) or 0)
-        for tf in TIMEFRAMES
-        if analyses.get(tf, {}).get("signal") == side
-    )
-    return directional_score >= int(os.getenv("ASTRA_MIN_SIGNAL_SCORE", "7"))
+    primary_score = int(primary.get("score", 0) or 0)
+    fast_score = int(fast.get("score", 0) or 0)
+    directional_score = primary_score + fast_score
+    min_total = int(os.getenv("ASTRA_MIN_SIGNAL_SCORE", "10"))
+    min_primary = int(os.getenv("ASTRA_MIN_15M_SCORE", "5"))
+    min_fast = int(os.getenv("ASTRA_MIN_5M_SCORE", "3"))
+    if primary_score < min_primary or fast_score < min_fast or directional_score < min_total:
+        return False
 
+    # At least one structural/liquidity event and one clear candle confirmation
+    # must appear in the 15m reasons; indicators alone cannot authorize an entry.
+    reasons = " ".join(str(x) for x in primary.get("reasons", [])).lower()
+    structure_terms = (
+        "break of structure", "change of character", "liquidity sweep",
+        "order block", "fair value gap"
+    )
+    price_action_terms = (
+        "engulfing price action", "rejection candle", "displacement"
+    )
+    has_structure = any(term in reasons for term in structure_terms)
+    has_price_action = any(term in reasons for term in price_action_terms)
+    if not (has_structure and has_price_action):
+        return False
+
+    return True
 
 def build_signal(exchange,symbol):
     analyses={}; cache={}; frames={}
@@ -215,8 +222,7 @@ def build_signal(exchange,symbol):
     higher_1h=analyses["1h"].get("signal")
     higher_4h=analyses["4h"].get("signal")
 
-    # Require the 5m execution trigger, 15m setup and 1h trend to agree.
-    # The 4h trend may be neutral, but it must never directly oppose the trade.
+    # Require a live 5m trigger aligned with the 15m setup; 1h/4h opposition vetoes entry.
     side=primary
     if not timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
         return None,cache
@@ -260,10 +266,8 @@ def build_signal(exchange,symbol):
     monitor_start_ms=signal_ms+15*60*1000-1
     reasons=[]; warnings=[]
     opposite = "SELL" if side == "BUY" else "BUY"
-    if fast == "WAIT":
-        warnings.append("5m trigger is neutral; entry timing needs manual confirmation")
-    if higher_1h == opposite or higher_4h == opposite:
-        warnings.append("One higher timeframe opposes the 15m setup; treat as added risk, not full confirmation")
+    if higher_1h == "WAIT" and higher_4h == "WAIT":
+        warnings.append("Higher timeframes are neutral; setup is based on aligned 5m/15m confirmation")
     for tf in TIMEFRAMES:
         if analyses[tf].get("signal")==side:
             reasons.extend(["{}: {}".format(tf,r) for r in analyses[tf].get("reasons",[])[:6]])
