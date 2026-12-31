@@ -29,12 +29,14 @@ class SafetyTests(unittest.TestCase):
     def test_entry_quality_requires_independent_confirmation(self):
         base = {
             "5m": {"signal": "WAIT", "score": 0},
-            "15m": {"signal": "BUY", "score": 8, "warnings": []},
-            "1h": {"signal": "WAIT", "score": 0},
+            "15m": {"signal": "BUY", "score": 8, "warnings": [],
+                    "reasons": ["break of structure", "engulfing price action"]},
+            "1h": {"signal": "BUY", "score": 2},
             "4h": {"signal": "WAIT", "score": 0},
         }
+        # A higher-timeframe vote cannot replace the required 5m trigger.
         self.assertFalse(entry_quality_ok("BUY", base))
-        base["1h"] = {"signal": "BUY", "score": 2}
+        base["5m"] = {"signal": "BUY", "score": 3}
         self.assertTrue(entry_quality_ok("BUY", base))
 
     def test_entry_quality_rejects_opposite_fast_trigger(self):
@@ -49,7 +51,8 @@ class SafetyTests(unittest.TestCase):
     def test_entry_quality_rejects_stretched_15m_momentum(self):
         analyses = {
             "5m": {"signal": "BUY", "score": 5},
-            "15m": {"signal": "BUY", "score": 5, "warnings": ["RSI is overbought; avoid chasing"]},
+            "15m": {"signal": "BUY", "score": 5, "warnings": ["RSI is overbought; avoid chasing"],
+                    "reasons": ["break of structure", "engulfing price action"]},
             "1h": {"signal": "WAIT", "score": 0},
             "4h": {"signal": "WAIT", "score": 0},
         }
