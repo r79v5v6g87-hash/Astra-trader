@@ -140,197 +140,11 @@
       "signal_candle_ms": 1798709399999,
       "created_at": "2026-12-31T09:31:30.173664+00:00",
       "id": "MANA/USDT:USDT:SELL:1798708500000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    },
-    "NFLX/USDT:USDT:BUY:1798708500000": {
-      "symbol": "NFLX/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "15m",
-      "entry": 62.13,
-      "stop_loss": 62.048935,
-      "tp1": 62.3,
-      "tp2": 62.43,
-      "tp3": 62.57,
-      "tp4": 62.97,
-      "risk_reward_tp1": 2.1,
-      "score": 6,
-      "confidence_label": "SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
-      "timeframe_context": {
-        "5m": "WAIT",
-        "15m": "BUY",
-        "1h": "WAIT",
-        "4h": "WAIT"
-      },
-      "votes": {
-        "buy": 1,
-        "sell": 0
-      },
-      "reasons": [
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bullish Break of Structure",
-        "15m: Bullish Change of Character",
-        "15m: Bullish Fair Value Gap"
-      ],
-      "warnings": [
-        "5m trigger is neutral; entry timing needs manual confirmation",
-        "1h: RSI is oversold; avoid chasing",
-        "4h: RSI is oversold; avoid chasing"
-      ],
-      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
-      "stop_distance_atr": 1.275,
-      "atr": 0.06357142857142861,
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798708500000",
-      "signal_candle_ms": 1798709399999,
-      "created_at": "2026-12-31T09:31:35.330430+00:00",
-      "id": "NFLX/USDT:USDT:BUY:1798708500000",
       "status": "TP1",
       "reached_targets": [
         1
       ],
-      "last_target_price": 62.3
-    },
-    "ANT/USDT:USDT:SELL:1798711200000": {
-      "symbol": "ANT/USDT:USDT",
-      "side": "SELL",
-      "entry_timeframe": "15m",
-      "entry": 153.8,
-      "stop_loss": 154.49410714285716,
-      "tp1": 151.995,
-      "tp2": 150.73999999999998,
-      "tp3": null,
-      "tp4": null,
-      "risk_reward_tp1": 2.6,
-      "score": 13,
-      "confidence_label": "SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
-      "timeframe_context": {
-        "5m": "WAIT",
-        "15m": "SELL",
-        "1h": "WAIT",
-        "4h": "WAIT"
-      },
-      "votes": {
-        "buy": 0,
-        "sell": 1
-      },
-      "reasons": [
-        "15m: Price is above EMA200 (context only)",
-        "15m: Bearish Break of Structure",
-        "15m: Bearish Change of Character",
-        "15m: Bearish liquidity sweep",
-        "15m: Bearish Order Block",
-        "15m: Bearish engulfing price action"
-      ],
-      "warnings": [
-        "5m trigger is neutral; entry timing needs manual confirmation"
-      ],
-      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
-      "stop_distance_atr": 1.294,
-      "atr": 0.5364285714285708,
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798711200000",
-      "signal_candle_ms": 1798712099999,
-      "created_at": "2026-12-31T10:20:27.641553+00:00",
-      "id": "ANT/USDT:USDT:SELL:1798711200000",
-      "status": "TP1",
-      "reached_targets": [
-        1
-      ],
-      "last_target_price": 151.995
-    },
-    "EDEN/USDT:USDT:BUY:1798711200000": {
-      "symbol": "EDEN/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "15m",
-      "entry": 0.04662,
-      "stop_loss": 0.04602553571428571,
-      "tp1": 0.048924999999999996,
-      "tp2": 0.04949,
-      "tp3": 0.04967,
-      "tp4": 0.04997,
-      "risk_reward_tp1": 3.88,
-      "score": 6,
-      "confidence_label": "SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
-      "timeframe_context": {
-        "5m": "WAIT",
-        "15m": "BUY",
-        "1h": "WAIT",
-        "4h": "WAIT"
-      },
-      "votes": {
-        "buy": 1,
-        "sell": 0
-      },
-      "reasons": [
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bullish Break of Structure",
-        "15m: Bullish Change of Character",
-        "15m: Bullish Fair Value Gap",
-        "15m: Bearish rejection candle"
-      ],
-      "warnings": [
-        "5m trigger is neutral; entry timing needs manual confirmation"
-      ],
-      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
-      "stop_distance_atr": 1.573,
-      "atr": 0.0003778571428571436,
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798711200000",
-      "signal_candle_ms": 1798712099999,
-      "created_at": "2026-12-31T10:20:28.205769+00:00",
-      "id": "EDEN/USDT:USDT:BUY:1798711200000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    },
-    "SPCX/USDT:USDT:SELL:1798711200000": {
-      "symbol": "SPCX/USDT:USDT",
-      "side": "SELL",
-      "entry_timeframe": "15m",
-      "entry": 151.48,
-      "stop_loss": 151.85574,
-      "tp1": 150.32,
-      "tp2": 149.11,
-      "tp3": 148.44,
-      "tp4": null,
-      "risk_reward_tp1": 3.09,
-      "score": 5,
-      "confidence_label": "SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
-      "timeframe_context": {
-        "5m": "WAIT",
-        "15m": "SELL",
-        "1h": "WAIT",
-        "4h": "WAIT"
-      },
-      "votes": {
-        "buy": 0,
-        "sell": 1
-      },
-      "reasons": [
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bearish Break of Structure",
-        "15m: Bearish engulfing price action"
-      ],
-      "warnings": [
-        "5m trigger is neutral; entry timing needs manual confirmation"
-      ],
-      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
-      "stop_distance_atr": 1.328,
-      "atr": 0.2828571428571495,
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798711200000",
-      "signal_candle_ms": 1798712099999,
-      "created_at": "2026-12-31T10:20:28.732259+00:00",
-      "id": "SPCX/USDT:USDT:SELL:1798711200000",
-      "status": "TP1",
-      "reached_targets": [
-        1
-      ],
-      "last_target_price": 150.32
+      "last_target_price": 0.044340000000000004
     },
     "PIEVERSE/USDT:USDT:BUY:1798722900000": {
       "symbol": "PIEVERSE/USDT:USDT",
@@ -468,6 +282,64 @@
       "signal_candle_ms": 1798726499999,
       "created_at": "2026-12-31T14:27:09.568886+00:00",
       "id": "ADA/USDT:USDT:SELL:1798725600000",
+      "status": "TP3",
+      "reached_targets": [
+        1,
+        2,
+        3
+      ],
+      "last_target_price": 0.1281
+    },
+    "SKHY/USDT:USDT:BUY:1798728300000": {
+      "symbol": "SKHY/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 116.58,
+      "stop_loss": 116.3,
+      "tp1": 117.375,
+      "tp2": 117.66,
+      "tp3": 118.89,
+      "tp4": null,
+      "risk_reward_tp1": 2.84,
+      "score": 19,
+      "confidence_label": "SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
+      "timeframe_context": {
+        "5m": "BUY",
+        "15m": "BUY",
+        "1h": "BUY",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 3,
+        "sell": 0
+      },
+      "reasons": [
+        "5m: Volume expansion confirms the candle",
+        "5m: Price is above EMA200 (context only)",
+        "5m: Bullish liquidity sweep",
+        "5m: Bullish engulfing price action",
+        "5m: Bullish displacement",
+        "15m: Volume expansion confirms the candle",
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bullish Break of Structure",
+        "15m: Bullish Change of Character",
+        "15m: Bullish engulfing price action",
+        "1h: Volume expansion confirms the candle",
+        "1h: Price is below EMA200 (context only)",
+        "1h: Bullish Break of Structure",
+        "1h: Bullish Change of Character",
+        "1h: Bullish engulfing price action"
+      ],
+      "warnings": [],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 0.636,
+      "atr": 0.4399999999999967,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798728300000",
+      "signal_candle_ms": 1798729199999,
+      "created_at": "2026-12-31T15:01:21.007100+00:00",
+      "id": "SKHY/USDT:USDT:BUY:1798728300000",
       "status": "ACTIVE",
       "reached_targets": []
     }
@@ -2803,6 +2675,207 @@
       "exit_price": 2.345267857142857,
       "closed_at": "2026-12-31T13:32:40.789110+00:00",
       "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "ANT/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "15m",
+      "entry": 153.8,
+      "stop_loss": 154.49410714285716,
+      "tp1": 151.995,
+      "tp2": 150.73999999999998,
+      "tp3": null,
+      "tp4": null,
+      "risk_reward_tp1": 2.6,
+      "score": 13,
+      "confidence_label": "SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
+      "timeframe_context": {
+        "5m": "WAIT",
+        "15m": "SELL",
+        "1h": "WAIT",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 0,
+        "sell": 1
+      },
+      "reasons": [
+        "15m: Price is above EMA200 (context only)",
+        "15m: Bearish Break of Structure",
+        "15m: Bearish Change of Character",
+        "15m: Bearish liquidity sweep",
+        "15m: Bearish Order Block",
+        "15m: Bearish engulfing price action"
+      ],
+      "warnings": [
+        "5m trigger is neutral; entry timing needs manual confirmation"
+      ],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 1.294,
+      "atr": 0.5364285714285708,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798711200000",
+      "signal_candle_ms": 1798712099999,
+      "created_at": "2026-12-31T10:20:27.641553+00:00",
+      "id": "ANT/USDT:USDT:SELL:1798711200000",
+      "status": "TARGETS_COMPLETE",
+      "reached_targets": [
+        1,
+        2
+      ],
+      "last_target_price": 150.73999999999998,
+      "closed_at": "2026-12-31T14:59:33.016670+00:00",
+      "outcome": "ALL_TARGETS_HIT"
+    },
+    {
+      "symbol": "EDEN/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 0.04662,
+      "stop_loss": 0.04602553571428571,
+      "tp1": 0.048924999999999996,
+      "tp2": 0.04949,
+      "tp3": 0.04967,
+      "tp4": 0.04997,
+      "risk_reward_tp1": 3.88,
+      "score": 6,
+      "confidence_label": "SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
+      "timeframe_context": {
+        "5m": "WAIT",
+        "15m": "BUY",
+        "1h": "WAIT",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 1,
+        "sell": 0
+      },
+      "reasons": [
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bullish Break of Structure",
+        "15m: Bullish Change of Character",
+        "15m: Bullish Fair Value Gap",
+        "15m: Bearish rejection candle"
+      ],
+      "warnings": [
+        "5m trigger is neutral; entry timing needs manual confirmation"
+      ],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 1.573,
+      "atr": 0.0003778571428571436,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798711200000",
+      "signal_candle_ms": 1798712099999,
+      "created_at": "2026-12-31T10:20:28.205769+00:00",
+      "id": "EDEN/USDT:USDT:BUY:1798711200000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 0.04602553571428571,
+      "closed_at": "2026-12-31T14:59:54.317835+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "NFLX/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 62.13,
+      "stop_loss": 62.048935,
+      "tp1": 62.3,
+      "tp2": 62.43,
+      "tp3": 62.57,
+      "tp4": 62.97,
+      "risk_reward_tp1": 2.1,
+      "score": 6,
+      "confidence_label": "SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
+      "timeframe_context": {
+        "5m": "WAIT",
+        "15m": "BUY",
+        "1h": "WAIT",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 1,
+        "sell": 0
+      },
+      "reasons": [
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bullish Break of Structure",
+        "15m: Bullish Change of Character",
+        "15m: Bullish Fair Value Gap"
+      ],
+      "warnings": [
+        "5m trigger is neutral; entry timing needs manual confirmation",
+        "1h: RSI is oversold; avoid chasing",
+        "4h: RSI is oversold; avoid chasing"
+      ],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 1.275,
+      "atr": 0.06357142857142861,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798708500000",
+      "signal_candle_ms": 1798709399999,
+      "created_at": "2026-12-31T09:31:35.330430+00:00",
+      "id": "NFLX/USDT:USDT:BUY:1798708500000",
+      "status": "STOPPED",
+      "reached_targets": [
+        1
+      ],
+      "last_target_price": 62.3,
+      "exit_price": 62.048935,
+      "closed_at": "2026-12-31T15:00:27.647755+00:00",
+      "outcome": "STOP_AFTER_TP"
+    },
+    {
+      "symbol": "SPCX/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "15m",
+      "entry": 151.48,
+      "stop_loss": 151.85574,
+      "tp1": 150.32,
+      "tp2": 149.11,
+      "tp3": 148.44,
+      "tp4": null,
+      "risk_reward_tp1": 3.09,
+      "score": 5,
+      "confidence_label": "SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
+      "timeframe_context": {
+        "5m": "WAIT",
+        "15m": "SELL",
+        "1h": "WAIT",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 0,
+        "sell": 1
+      },
+      "reasons": [
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bearish Break of Structure",
+        "15m: Bearish engulfing price action"
+      ],
+      "warnings": [
+        "5m trigger is neutral; entry timing needs manual confirmation"
+      ],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 1.328,
+      "atr": 0.2828571428571495,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798711200000",
+      "signal_candle_ms": 1798712099999,
+      "created_at": "2026-12-31T10:20:28.732259+00:00",
+      "id": "SPCX/USDT:USDT:SELL:1798711200000",
+      "status": "STOPPED",
+      "reached_targets": [
+        1
+      ],
+      "last_target_price": 150.32,
+      "exit_price": 151.85574,
+      "closed_at": "2026-12-31T15:00:56.265581+00:00",
+      "outcome": "STOP_AFTER_TP"
     }
   ],
   "pending_notifications": {}
