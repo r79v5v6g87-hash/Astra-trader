@@ -14,9 +14,10 @@ from signal_journal import (
 )
 from intelligence_scanner import scan_alpha, load_verified_events
 from market_watch import analyze_market_watch
+from market_watch_journal import record_watch, evaluate_watches
 from telegram_notifier import (
     send_signal, send_signal_update, send_alpha_alert, send_market_alert,
-    send_text, send_market_brief, send_listing_alert,
+    send_text, send_market_brief, send_listing_alert, send_market_outcome,
 )
 from news_scanner import market_brief
 from listing_scanner import fetch_listing_announcements, is_recent_listing
@@ -274,12 +275,17 @@ def main():
                 for event in events:
                     if send_signal_update(event):
                         mark_notification_sent(event["event_id"])
+                # Verify earlier pump/dump alerts at 1h, 4h and 24h using closed 15m candles.
+                for outcome in evaluate_watches(symbol, cache["15m"]):
+                    print("PUMP/DUMP OUTCOME: " + json.dumps(outcome, ensure_ascii=False))
+                    send_market_outcome(outcome)
                 watch=analyze_market_watch(cache["15m"],symbol)
                 if watch:
                     key="{}:{}:{}".format(symbol,watch["status"],watch.get("candle_timestamp"))
                     print("MARKET WATCH: "+json.dumps(watch,ensure_ascii=False))
                     if key not in alerted_market and send_market_alert(watch):
                         alerted_market.add(key); market_alerts+=1
+                        record_watch(watch)
             else:
                 # Expiry checks still run when no candle data is returned.
                 events=update_outcomes(symbol,[])
