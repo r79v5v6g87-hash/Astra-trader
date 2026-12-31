@@ -380,7 +380,13 @@ def main():
             if send_text(message): alerted_events.add(event_key)
     os.makedirs("data",exist_ok=True)
     with open(event_state_path,"w",encoding="utf-8") as handle: json.dump(sorted(alerted_events),handle)
-    print("Journal performance: "+json.dumps(summary()))
+    performance=summary()
+    print("Journal performance: "+json.dumps(performance))
+    rate=performance.get("win_rate_pct")
+    print("WIN RATE (TP1): {} | TP1 wins: {} | SL before TP1: {} | resolved: {}".format(
+        "{}%".format(rate) if rate is not None else "N/A (no resolved signals)",
+        performance.get("tp1_wins",0), performance.get("sl_before_tp1",0),
+        performance.get("resolved_for_win_rate",0)))
     print("Scan complete. No exchange orders were placed.")
 
 if __name__=="__main__": main()
