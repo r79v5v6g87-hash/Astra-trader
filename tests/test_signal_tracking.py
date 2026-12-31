@@ -54,6 +54,17 @@ class SignalOutcomeTests(unittest.TestCase):
         self.assertEqual(len(state["active"]), 0)
         self.assertEqual(state["closed"][0]["status"], "TARGETS_COMPLETE")
 
+    def test_active_tp1_is_not_counted_as_a_resolved_win(self):
+        events = journal.update_outcomes(
+            self.signal["symbol"], [self.candle(2000, 111, 95)]
+        )
+        self.assertEqual([event["kind"] for event in events], ["TP1"])
+        stats = journal.summary()
+        self.assertEqual(stats["active"], 1)
+        self.assertEqual(stats["tp1_wins"], 0)
+        self.assertEqual(stats["resolved_for_win_rate"], 0)
+        self.assertIsNone(stats["win_rate_pct"])
+
     def test_same_candle_stop_and_target_is_ambiguous(self):
         events = journal.update_outcomes(
             self.signal["symbol"], [self.candle(2000, 111, 89)]
