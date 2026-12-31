@@ -23,7 +23,7 @@ from news_scanner import market_brief
 from listing_scanner import fetch_listing_announcements, is_recent_listing
 
 QUOTE=os.getenv("ASTRA_QUOTE","USDT")
-MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","100"))
+MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","200"))
 MIN_QUOTE_VOLUME=float(os.getenv("ASTRA_MIN_QUOTE_VOLUME","100000"))
 TIMEFRAMES=("5m","15m","1h","4h")
 CANDLE_LIMIT=260
@@ -350,7 +350,7 @@ def main():
         print("Market regime: {} | News: {}".format(brief.get("overall"), brief.get("news", {}).get("sentiment")))
     except Exception as error:
         print("Market/news briefing unavailable: {}: {}".format(type(error).__name__, error))
-    candidates=[]; found=0; market_alerts=0
+    candidates=[]; found=0; market_alerts=0; market_alert_candidates=[]
     market_state_path="data/alerted_market.json"
     try:
         with open(market_state_path,encoding="utf-8") as handle:
@@ -396,14 +396,13 @@ def main():
                     send_market_outcome(outcome)
                 watch=analyze_market_watch(cache["15m"],symbol)
                 if watch:
-                    # One alert per symbol/direction per 4 hours; a new opposite
-                    # direction is a meaningful change and can alert immediately.
+                    # Collect the full-market candidates first; send only the strongest
+                    # ranked PUMP/DUMP alerts after every selected market is scanned.
                     key="{}:{}".format(symbol,watch["status"])
                     last_alert=float(alerted_market.get(key,0) or 0)
                     print("MARKET WATCH: "+json.dumps(watch,ensure_ascii=False))
-                    if time.time()-last_alert >= market_alert_cooldown_seconds and send_market_alert(watch):
-                        alerted_market[key]=time.time(); market_alerts+=1
-                        record_watch(watch)
+                    if time.time()-last_alert >= market_alert_cooldown_seconds:
+                        market_alert_candidates.append(watch)
             else:
                 # Expiry checks still run when no candle data is returned.
                 events=update_outcomes(symbol,[])
@@ -416,6 +415,28 @@ def main():
         except Exception as error:
             print("Analysis error {}: {}: {}".format(symbol,type(error).__name__,error))
         time.sleep(0.15)
+    # Rank pump/dump candidates across the entire scan and send only the best five.
+    market_alert_candidates.sort(
+        key=lambda item: (
+            int(item.get("score", 0) or 0),
+            max(
+                abs(float(item.get("change_15m_pct", 0) or 0)),
+                abs(float(item.get("change_1h_pct", 0) or 0)),
+                abs(float(item.get("change_4h_pct", 0) or 0)),
+                abs(float(item.get("change_24h_pct", 0) or 0)),
+            ),
+            float(item.get("volume_ratio", 0) or 0),
+        ),
+        reverse=True,
+    )
+    max_market_alerts=int(os.getenv("ASTRA_MAX_MARKET_ALERTS_PER_SCAN","5"))
+    for watch in market_alert_candidates[:max_market_alerts]:
+        key="{}:{}".format(watch["symbol"],watch["status"])
+        if send_market_alert(watch):
+            alerted_market[key]=time.time()
+            market_alerts+=1
+            record_watch(watch)
+
     # Rank premium opportunities first: 4h support, then 1h support,
     # directional score and finally the realistic TP1 reward/risk.
     candidates.sort(
