@@ -36,7 +36,7 @@ class MarketWatchJournalTests(unittest.TestCase):
         })
         candles = [
             [900000, 100, 104, 99, 103, 1000],
-            [1800000, 100.5, 103, 100, 102.5, 1200],
+            [1800000, 100.5, 107, 100, 106.5, 1200],
         ]
         events = journal.evaluate_watches("TEST/USDT", candles)
         confirmations = [e for e in events if e.get("kind") == "CONFIRMED"]
