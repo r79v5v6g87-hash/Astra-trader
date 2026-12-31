@@ -71,23 +71,6 @@ def record_signal(signal):
     if any(signal.get(key) is None for key in required):
         return False
     state = read_state()
-    # Hard safety cap across repeated 5-minute scans, using UTC calendar day.
-    daily_cap = max(1, int(os.getenv("ASTRA_MAX_SIGNALS_PER_UTC_DAY", "3")))
-    today = datetime.now(timezone.utc).date()
-    todays_signals = list(state["active"].values()) + list(state["closed"])
-    sent_today = 0
-    for existing in todays_signals:
-        try:
-            created = datetime.fromisoformat(
-                str(existing.get("created_at", "")).replace("Z", "+00:00")
-            )
-            if created.astimezone(timezone.utc).date() == today:
-                sent_today += 1
-        except (ValueError, TypeError):
-            continue
-    if sent_today >= daily_cap:
-        return False
-
     key = "{}:{}:{}".format(signal["symbol"], signal["side"], signal["signal_candle"])
     # Do not send a fresh-candle duplicate while the same symbol/direction
     # already has an active signal. Opposite-direction setups remain eligible.
