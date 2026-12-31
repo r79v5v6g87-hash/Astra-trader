@@ -43,6 +43,52 @@
       "id": "PIPPIN/USDT:USDT:SELL:1798701300000",
       "status": "ACTIVE",
       "reached_targets": []
+    },
+    "BAN/USDT:USDT:BUY:1798702200000": {
+      "symbol": "BAN/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 0.09711,
+      "stop_loss": 0.09332839285714287,
+      "tp1": 0.1057,
+      "tp2": 0.10649,
+      "tp3": null,
+      "tp4": null,
+      "risk_reward_tp1": 2.27,
+      "score": 9,
+      "confidence_label": "SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
+      "timeframe_context": {
+        "5m": "WAIT",
+        "15m": "BUY",
+        "1h": "WAIT",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 1,
+        "sell": 0
+      },
+      "reasons": [
+        "15m: Price is above EMA200 (context only)",
+        "15m: Bullish Break of Structure",
+        "15m: Bullish Order Block",
+        "15m: Bullish engulfing price action",
+        "15m: Bullish displacement"
+      ],
+      "warnings": [
+        "5m trigger is neutral; entry timing needs manual confirmation",
+        "4h: RSI is overbought; avoid chasing"
+      ],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 1.429,
+      "atr": 0.0026464285714285726,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798702200000",
+      "signal_candle_ms": 1798703099999,
+      "created_at": "2026-12-31T07:49:23.045084+00:00",
+      "id": "BAN/USDT:USDT:BUY:1798702200000",
+      "status": "ACTIVE",
+      "reached_targets": []
     }
   },
   "closed": [
