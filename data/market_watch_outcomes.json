@@ -513,7 +513,9 @@
     "score": 4,
     "alert_timestamp_ms": 1798736400000,
     "alert_price": 0.1302,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T17:29:51.715382+00:00"
   },
   "OPENAI/USDT:USDT:DOWN:1798736400000": {
@@ -523,7 +525,9 @@
     "score": 3,
     "alert_timestamp_ms": 1798736400000,
     "alert_price": 1367.17,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T17:29:54.451548+00:00"
   },
   "PIPPIN/USDT:USDT:DOWN:1798736400000": {
@@ -533,7 +537,9 @@
     "score": 3,
     "alert_timestamp_ms": 1798736400000,
     "alert_price": 0.01028,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T17:30:01.125910+00:00"
   },
   "XVS/USDT:USDT:UP:1798737300000": {
@@ -543,7 +549,9 @@
     "score": 2,
     "alert_timestamp_ms": 1798737300000,
     "alert_price": 2.292,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T17:30:42.525643+00:00"
   },
   "ZAMA/USDT:USDT:UP:1798737300000": {
@@ -553,7 +561,9 @@
     "score": 2,
     "alert_timestamp_ms": 1798737300000,
     "alert_price": 0.04005,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T17:30:45.127324+00:00"
   }
 }
