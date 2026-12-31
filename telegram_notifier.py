@@ -174,3 +174,26 @@ def send_listing_alert(item):
     if item.get("url"):
         lines.append(_safe(item["url"]))
     return send_text("\n".join(lines))
+
+
+
+def send_market_outcome(event):
+    verdicts = {
+        "SUCCESS": "✅ Direction confirmed",
+        "WRONG_DIRECTION": "❌ Prediction was wrong",
+        "NO_CLEAR_MOVE": "➖ No meaningful move",
+    }
+    direction = "PUMP / UP" if event.get("direction") == "UP" else "DUMP / DOWN"
+    lines = [
+        "<b>ASTRA — PUMP / DUMP RESULT</b>",
+        "Market: {}".format(_safe(event.get("symbol"))),
+        "Original alert: {}".format(_safe(event.get("status"))),
+        "Prediction: {}".format(direction),
+        "Check after: {}".format(_safe(event.get("horizon"))),
+        "Result: <b>{}</b>".format(verdicts.get(event.get("verdict"), _safe(event.get("verdict")))),
+        "Alert price: <code>{}</code>".format(_safe(event.get("alert_price"))),
+        "Checked price: <code>{}</code>".format(_safe(event.get("final_price"))),
+        "Price change: <b>{}%</b>".format(_safe(event.get("change_pct"))),
+        "Rule: success means at least 2% move in the predicted direction.",
+    ]
+    return send_text("\\n".join(lines))
