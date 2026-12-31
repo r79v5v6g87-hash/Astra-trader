@@ -59,6 +59,10 @@ jobs:
           if [ -f data/market_watch_outcomes.json ]; then git add data/market_watch_outcomes.json; fi
           if ! git diff --cached --quiet; then
             git commit -m "Update Astra signal journal [skip ci]"
+            # The branch may receive code/test commits while this scan is running.
+            # Rebase the journal commit onto the latest remote branch before pushing.
+            git fetch origin astra-intelligence-v1
+            git rebase origin/astra-intelligence-v1
             git push origin HEAD:astra-intelligence-v1
           fi
       - name: Upload scan journal
