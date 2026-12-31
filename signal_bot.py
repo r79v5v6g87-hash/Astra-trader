@@ -427,10 +427,9 @@ def main():
         ),
         reverse=True,
     )
-    max_daily=int(os.getenv("ASTRA_MAX_SIGNALS_PER_UTC_DAY","3"))
     for candidate in candidates:
-        if found >= max_daily:
-            break
+        # No arbitrary daily quota: every independently qualified premium setup
+        # may be sent, while journal duplicate/active-signal safeguards remain.
         if record_signal(candidate):
             found+=1
             send_signal(candidate)
