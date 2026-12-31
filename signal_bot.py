@@ -145,19 +145,17 @@ def structure_trade_levels(raw_candles, side, entry):
 
 
 def timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
-    """Require a real 5m trigger for the 15m setup; higher-timeframe opposition is a veto."""
-    if side not in ("BUY", "SELL") or primary != side:
+    """Require 5m execution, 15m setup and at least one aligned higher timeframe."""
+    if side not in ("BUY", "SELL") or primary != side or fast != side:
         return False
     opposite = "SELL" if side == "BUY" else "BUY"
 
-    # A WAIT is not confirmation: the 5m execution trigger must agree with 15m.
-    if fast != side:
-        return False
-
-    # Do not enter directly against an established 1h or 4h directional signal.
+    # Never enter against an established 1h or 4h direction.
     if higher_1h == opposite or higher_4h == opposite:
         return False
-    return True
+
+    # A premium setup needs independent 1h or 4h trend support as well.
+    return higher_1h == side or higher_4h == side
 
 
 def entry_quality_ok(side, analyses):
@@ -173,6 +171,8 @@ def entry_quality_ok(side, analyses):
     if primary.get("signal") != side or fast.get("signal") != side:
         return False
     if higher_1h.get("signal") == opposite or higher_4h.get("signal") == opposite:
+        return False
+    if higher_1h.get("signal") != side and higher_4h.get("signal") != side:
         return False
 
     # Reject chasing after an extended 15m move.
@@ -278,7 +278,14 @@ def build_signal(exchange,symbol):
         "tp3":levels[2] if len(levels)>2 else None,"tp4":levels[3] if len(levels)>3 else None,
         "risk_reward_tp1":round(rr,2),
         "score":int(sum(analyses[tf].get("score",0) or 0 for tf in TIMEFRAMES if analyses[tf].get("signal")==side)),
-        "confidence_label":"SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
+        "higher_timeframe_votes":int(higher_1h == side) + int(higher_4h == side),
+        "quality_rank":{
+            "4h_confirmation":int(higher_4h == side),
+            "1h_confirmation":int(higher_1h == side),
+            "directional_score":int(sum(analyses[tf].get("score",0) or 0 for tf in TIMEFRAMES if analyses[tf].get("signal")==side)),
+            "tp1_rr":round(rr,2),
+        },
+        "confidence_label":"PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
         "timeframe_context":{"5m":fast,"15m":primary,"1h":higher_1h,"4h":higher_4h},
         "votes":{"buy":buy_votes,"sell":sell_votes},
         "reasons":reasons,
@@ -409,11 +416,21 @@ def main():
         except Exception as error:
             print("Analysis error {}: {}: {}".format(symbol,type(error).__name__,error))
         time.sleep(0.15)
-    # Send only the highest-ranked fresh setups, with a hard maximum of three per UTC day.
-    # No daily signal quota: send every unique setup that passes the strategy's quality filters.
-    # Rank candidates so the strongest opportunities are sent first.
-    candidates.sort(key=lambda item:(int(item.get("score",0) or 0),int(item.get("confidence",0) or 0)),reverse=True)
+    # Rank premium opportunities first: 4h support, then 1h support,
+    # directional score and finally the realistic TP1 reward/risk.
+    candidates.sort(
+        key=lambda item:(
+            int((item.get("quality_rank") or {}).get("4h_confirmation", 0)),
+            int((item.get("quality_rank") or {}).get("1h_confirmation", 0)),
+            int(item.get("score", 0) or 0),
+            float(item.get("risk_reward_tp1", 0) or 0),
+        ),
+        reverse=True,
+    )
+    max_daily=int(os.getenv("ASTRA_MAX_SIGNALS_PER_UTC_DAY","3"))
     for candidate in candidates:
+        if found >= max_daily:
+            break
         if record_signal(candidate):
             found+=1
             send_signal(candidate)
