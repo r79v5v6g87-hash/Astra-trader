@@ -187,9 +187,12 @@ def update_outcomes(symbol, candles):
 def summary():
     """Return outcome statistics and TP1-based win rate without counting unresolved cases."""
     state = read_state()
-    all_items = list(state["active"].values()) + list(state["closed"])
+    # Only closed signals belong in a resolved win-rate denominator.
+    # An active signal that has touched TP1 is still open and must not be
+    # reported as a resolved win before its final outcome is known.
+    closed_items = list(state["closed"])
     tp1_wins = sum(
-        1 for item in all_items
+        1 for item in closed_items
         if 1 in (item.get("reached_targets") or [])
         or item.get("outcome") == "ALL_TARGETS_HIT"
     )
