@@ -65,40 +65,6 @@
       "id": "LTC/USDT:USDT:SELL:1798680600000",
       "status": "ACTIVE",
       "reached_targets": []
-    },
-    "SKYAI/USDT:USDT:BUY:1798683300000": {
-      "symbol": "SKYAI/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "15m",
-      "entry": 0.0171,
-      "stop_loss": 0.016471855473406686,
-      "tp1": 0.01809,
-      "tp2": 0.01826,
-      "tp3": 0.01834,
-      "tp4": 0.01959,
-      "risk_reward_tp1": 1.58,
-      "score": 6,
-      "confidence_label": "SMC_PRICE_ACTION_SETUP",
-      "votes": {
-        "buy": 1,
-        "sell": 1
-      },
-      "reasons": [
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bullish liquidity sweep",
-        "15m: Bullish engulfing price action",
-        "15m: Bullish rejection candle"
-      ],
-      "warnings": [
-        "4h: RSI is oversold; avoid chasing",
-        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
-      ],
-      "signal_candle": "1798683300000",
-      "signal_candle_ms": 1798684199999,
-      "created_at": "2026-12-31T02:37:39.836490+00:00",
-      "id": "SKYAI/USDT:USDT:BUY:1798683300000",
-      "status": "ACTIVE",
-      "reached_targets": []
     }
   },
   "closed": [
@@ -934,6 +900,43 @@
       "reached_targets": [],
       "exit_price": 0.2184615791126503,
       "closed_at": "2026-12-31T03:59:53.038318+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "SKYAI/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 0.0171,
+      "stop_loss": 0.016471855473406686,
+      "tp1": 0.01809,
+      "tp2": 0.01826,
+      "tp3": 0.01834,
+      "tp4": 0.01959,
+      "risk_reward_tp1": 1.58,
+      "score": 6,
+      "confidence_label": "SMC_PRICE_ACTION_SETUP",
+      "votes": {
+        "buy": 1,
+        "sell": 1
+      },
+      "reasons": [
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bullish liquidity sweep",
+        "15m: Bullish engulfing price action",
+        "15m: Bullish rejection candle"
+      ],
+      "warnings": [
+        "4h: RSI is oversold; avoid chasing",
+        "1h/4h do not confirm; setup is driven by 15m/5m price action and SMC"
+      ],
+      "signal_candle": "1798683300000",
+      "signal_candle_ms": 1798684199999,
+      "created_at": "2026-12-31T02:37:39.836490+00:00",
+      "id": "SKYAI/USDT:USDT:BUY:1798683300000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 0.016471855473406686,
+      "closed_at": "2026-12-31T04:01:10.229051+00:00",
       "outcome": "STOP_FIRST"
     }
   ],
