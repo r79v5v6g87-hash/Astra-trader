@@ -29,17 +29,13 @@ class SignalOutcomeTests(unittest.TestCase):
     def candle(self, timestamp, high, low):
         return [timestamp, 100, high, low, 100, 1000]
 
-    def test_daily_signal_cap_is_enforced_across_symbols(self):
-        for index in (2, 3):
+    def test_no_daily_signal_cap_for_distinct_qualified_setups(self):
+        for index in range(2, 9):
             candidate = dict(self.signal)
             candidate["symbol"] = "ALT{}/USDT:USDT".format(index)
             candidate["signal_candle"] = str(1000 + index)
             self.assertTrue(journal.record_signal(candidate))
-        fourth = dict(self.signal)
-        fourth["symbol"] = "FOURTH/USDT:USDT"
-        fourth["signal_candle"] = "2000"
-        self.assertFalse(journal.record_signal(fourth))
-        self.assertEqual(len(journal.read_state()["active"]), 3)
+        self.assertEqual(len(journal.read_state()["active"]), 8)
 
     def test_targets_are_reported_separately_and_signal_stays_active(self):
         events = journal.update_outcomes(
