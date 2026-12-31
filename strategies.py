@@ -672,14 +672,15 @@ def analyze_market(df):
 
     # -----------------------------------------------------
     # SIGNAL DECISION: STRUCTURE / SMC / PRICE ACTION LEAD
+    # Slightly more responsive threshold: still requires a clear directional edge, not indicator-only votes.
     # -----------------------------------------------------
 
     signal = "WAIT"
 
-    if buy >= 5 and buy >= sell + 2:
+    if buy >= 4 and buy >= sell + 1:
         signal = "BUY"
 
-    elif sell >= 5 and sell >= buy + 2:
+    elif sell >= 4 and sell >= buy + 1:
         signal = "SELL"
 
     score = max(buy, sell)
