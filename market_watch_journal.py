@@ -60,7 +60,9 @@ def evaluate_watches(symbol, candles):
         start = int(item["alert_timestamp_ms"])
         alert_price = float(item["alert_price"])
         reported = set(item.get("reported", []))
-        after_alert = [c for c in candles if int(c[0]) >= start]
+        # The alert candle is already the reference close; never use it to validate itself.
+        # CCXT timestamps are candle OPEN times, so only strictly later candles count.
+        after_alert = [c for c in candles if int(c[0]) > start]
         if "CONFIRMED" not in reported:
             for candle in after_alert:
                 final_price = float(candle[4])
