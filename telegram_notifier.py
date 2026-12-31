@@ -143,6 +143,8 @@ def send_market_alert(item):
         "Market: {}".format(_safe(item.get("symbol"))),
         "Status: {}".format(_safe(item.get("status"))),
         "Direction: {}".format(_safe(item.get("direction"))),
+        "Price at alert: <code>{}</code>".format(_safe(item.get("price"))),
+        "Time (UTC candle): {}".format(_safe(item.get("candle_timestamp"))),
         "Score: {}/7".format(_safe(item.get("score"))),
         "15m change: {}%".format(_safe(item.get("change_15m_pct"))),
         "1h change: {}%".format(_safe(item.get("change_1h_pct"))),
@@ -184,8 +186,10 @@ def send_market_outcome(event):
         "NO_CLEAR_MOVE": "➖ No meaningful move",
     }
     direction = "PUMP / UP" if event.get("direction") == "UP" else "DUMP / DOWN"
+    heading = "🚀 PUMP CONFIRMED" if event.get("direction") == "UP" else "📉 DUMP CONFIRMED"
+    title = heading if event.get("kind") == "CONFIRMED" else "ASTRA — PUMP / DUMP RESULT"
     lines = [
-        "<b>ASTRA — PUMP / DUMP RESULT</b>",
+        "<b>{}</b>".format(title),
         "Market: {}".format(_safe(event.get("symbol"))),
         "Original alert: {}".format(_safe(event.get("status"))),
         "Prediction: {}".format(direction),
@@ -196,4 +200,4 @@ def send_market_outcome(event):
         "Price change: <b>{}%</b>".format(_safe(event.get("change_pct"))),
         "Rule: success means at least 2% move in the predicted direction.",
     ]
-    return send_text("\\n".join(lines))
+    return send_text("\n".join(lines))
