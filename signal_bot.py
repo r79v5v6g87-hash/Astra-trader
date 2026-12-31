@@ -171,6 +171,19 @@ def build_signal(exchange,symbol):
     risk=abs(entry-stop)
     if risk<=0 or not levels:
         return None,cache
+
+    # Keep only structure/liquidity targets that offer at least the configured
+    # reward multiple. Do not publish weak 1:0.x setups or a single-target plan.
+    min_rr=float(os.getenv("ASTRA_MIN_RISK_REWARD","2.0"))
+    qualified_levels=[
+        target for target in levels
+        if abs(float(target)-entry)/risk >= min_rr
+    ]
+    if len(qualified_levels)<2:
+        print("Rejected {} {}: need at least 2 structure targets with R:R >= 1:{:.2f}; found {}"
+              .format(symbol,side,min_rr,len(qualified_levels)))
+        return None,cache
+    levels=qualified_levels[:4]
     rr=abs(levels[0]-entry)/risk
 
     signal_ms=int(cache["15m"][-1][0])
@@ -192,7 +205,7 @@ def build_signal(exchange,symbol):
         "warnings":warnings,
         "stop_basis":plan["stop_basis"],
         "target_basis":plan["target_basis"],
-        "target_note":"TP levels are recent confirmed swing/liquidity structure; R:R is displayed for information, not used as the target generator or a fixed 1:2 gate.",
+        "target_note":"Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
         "signal_candle":str(signal_ms),"signal_candle_ms":monitor_start_ms,
         "created_at":datetime.now(timezone.utc).isoformat()}
     return signal,cache
