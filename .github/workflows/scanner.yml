@@ -1,0 +1,52 @@
+name: Astra 5-Minute Signal Scanner
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: astra-signal-scanner
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Astra
+        uses: actions/checkout@v4
+        with:
+          ref: astra-intelligence-v1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore signal journal and alert state
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: astra-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            astra-state-
+
+      - name: Run safety tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Scan WEEX markets and send Telegram alerts
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ASTRA_MAX_SYMBOLS: "30"
+          ASTRA_MIN_SIGNAL_SCORE: "7"
+          ASTRA_MIN_RISK_REWARD: "2.0"
+        run: python -u signal_bot.py
