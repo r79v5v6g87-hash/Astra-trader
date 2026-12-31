@@ -425,6 +425,51 @@
       "id": "XPIN/USDT:USDT:BUY:1798722900000",
       "status": "ACTIVE",
       "reached_targets": []
+    },
+    "ADA/USDT:USDT:SELL:1798725600000": {
+      "symbol": "ADA/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "15m",
+      "entry": 0.1304,
+      "stop_loss": 0.1308732142857143,
+      "tp1": 0.1291,
+      "tp2": 0.12862,
+      "tp3": 0.1281,
+      "tp4": 0.1245,
+      "risk_reward_tp1": 2.75,
+      "score": 11,
+      "confidence_label": "SMC_PRICE_ACTION_MULTI_TF_CONTEXT",
+      "timeframe_context": {
+        "5m": "SELL",
+        "15m": "SELL",
+        "1h": "WAIT",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 0,
+        "sell": 2
+      },
+      "reasons": [
+        "5m: Price is above EMA200 (context only)",
+        "5m: Bearish Break of Structure",
+        "5m: Bearish Change of Character",
+        "5m: Bearish rejection candle",
+        "15m: Price is above EMA200 (context only)",
+        "15m: Bearish liquidity sweep",
+        "15m: Bearish rejection candle"
+      ],
+      "warnings": [],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 0.683,
+      "atr": 0.0006928571428571459,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798725600000",
+      "signal_candle_ms": 1798726499999,
+      "created_at": "2026-12-31T14:27:09.568886+00:00",
+      "id": "ADA/USDT:USDT:SELL:1798725600000",
+      "status": "ACTIVE",
+      "reached_targets": []
     }
   },
   "closed": [
