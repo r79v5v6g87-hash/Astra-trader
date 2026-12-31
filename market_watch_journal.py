@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 PATH = "data/market_watch_outcomes.json"
 HORIZONS = (("1H", 3600), ("4H", 14400), ("24H", 86400))
-MIN_MOVE_PCT = 2.0
+MIN_MOVE_PCT = 5.0
 
 
 def _read():
