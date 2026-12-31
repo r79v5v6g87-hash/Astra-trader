@@ -247,7 +247,7 @@ def main():
         print("Market regime: {} | News: {}".format(brief.get("overall"), brief.get("news", {}).get("sentiment")))
     except Exception as error:
         print("Market/news briefing unavailable: {}: {}".format(type(error).__name__, error))
-    found=0; market_alerts=0
+    candidates=[]; found=0; market_alerts=0
     market_state_path="data/alerted_market.json"
     try:
         with open(market_state_path,encoding="utf-8") as handle: alerted_market=set(json.load(handle))
@@ -287,12 +287,31 @@ def main():
                     if send_signal_update(event): mark_notification_sent(event["event_id"])
             if signal:
                 print_signal(signal)
-                if record_signal(signal):
-                    found+=1
-                    send_signal(signal)
+                # Rank the full-market scan first; the daily cap is applied after all symbols are checked.
+                candidates.append(signal)
         except Exception as error:
             print("Analysis error {}: {}: {}".format(symbol,type(error).__name__,error))
         time.sleep(0.15)
+    # Send only the highest-ranked fresh setups, with a hard maximum of three per UTC day.
+    daily_path="data/daily_signal_limit.json"
+    today=datetime.now(timezone.utc).date().isoformat()
+    try:
+        with open(daily_path,encoding="utf-8") as handle: daily_state=json.load(handle)
+        if daily_state.get("date") != today: daily_state={"date":today,"sent":0}
+    except (OSError,ValueError):
+        daily_state={"date":today,"sent":0}
+    remaining=max(0,3-int(daily_state.get("sent",0) or 0))
+    # Prefer stronger SMC/price-action scores; confidence is a tie-breaker only.
+    candidates.sort(key=lambda item:(int(item.get("score",0) or 0),int(item.get("confidence",0) or 0)),reverse=True)
+    for candidate in candidates:
+        if remaining<=0: break
+        if record_signal(candidate):
+            found+=1
+            if send_signal(candidate):
+                daily_state["sent"]=int(daily_state.get("sent",0) or 0)+1
+                remaining-=1
+    os.makedirs("data",exist_ok=True)
+    with open(daily_path,"w",encoding="utf-8") as handle: json.dump(daily_state,handle)
     deliver_pending_updates()
     os.makedirs("data",exist_ok=True)
     with open(market_state_path,"w",encoding="utf-8") as handle: json.dump(sorted(alerted_market),handle)
