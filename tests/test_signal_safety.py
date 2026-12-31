@@ -2,6 +2,7 @@ import unittest
 from intelligence_scanner import score_alpha_token,load_verified_events
 from news_scanner import score_news,format_market_brief
 from listing_scanner import is_recent_listing
+from signal_bot import entry_quality_ok
 
 class SafetyTests(unittest.TestCase):
     def test_extended_token_is_not_promoted_as_entry(self):
@@ -23,6 +24,36 @@ class SafetyTests(unittest.TestCase):
         now=2_000_000_000
         self.assertTrue(is_recent_listing({"published_timestamp":now-3600},14,now))
         self.assertFalse(is_recent_listing({"published_timestamp":now-20*86400},14,now))
+
+
+    def test_entry_quality_requires_independent_confirmation(self):
+        base = {
+            "5m": {"signal": "WAIT", "score": 0},
+            "15m": {"signal": "BUY", "score": 8, "warnings": []},
+            "1h": {"signal": "WAIT", "score": 0},
+            "4h": {"signal": "WAIT", "score": 0},
+        }
+        self.assertFalse(entry_quality_ok("BUY", base))
+        base["1h"] = {"signal": "BUY", "score": 2}
+        self.assertTrue(entry_quality_ok("BUY", base))
+
+    def test_entry_quality_rejects_opposite_fast_trigger(self):
+        analyses = {
+            "5m": {"signal": "SELL", "score": 5},
+            "15m": {"signal": "BUY", "score": 8, "warnings": []},
+            "1h": {"signal": "BUY", "score": 5},
+            "4h": {"signal": "WAIT", "score": 0},
+        }
+        self.assertFalse(entry_quality_ok("BUY", analyses))
+
+    def test_entry_quality_rejects_stretched_15m_momentum(self):
+        analyses = {
+            "5m": {"signal": "BUY", "score": 5},
+            "15m": {"signal": "BUY", "score": 5, "warnings": ["RSI is overbought; avoid chasing"]},
+            "1h": {"signal": "WAIT", "score": 0},
+            "4h": {"signal": "WAIT", "score": 0},
+        }
+        self.assertFalse(entry_quality_ok("BUY", analyses))
 
     def test_event_feed_contains_sources(self):
         for event in load_verified_events():
