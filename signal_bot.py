@@ -143,14 +143,14 @@ def build_signal(exchange,symbol):
     higher_1h=analyses["1h"].get("signal")
     higher_4h=analyses["4h"].get("signal")
 
-    # Require a 15m setup plus at least one higher-timeframe confirmation.
-    # 5m may confirm or remain neutral, but must not contradict the setup.
+    # Require a 15m setup and confirmation from either a higher timeframe
+    # (1h/4h) or the 5m execution timeframe. A direct 5m contradiction rejects it.
     if primary not in ("BUY","SELL"):
         return None,cache
     side=primary
     if fast in ("BUY","SELL") and fast != side:
         return None,cache
-    if side not in (higher_1h,higher_4h):
+    if side not in (higher_1h,higher_4h) and fast != side:
         return None,cache
 
     base=analyses["15m"]
