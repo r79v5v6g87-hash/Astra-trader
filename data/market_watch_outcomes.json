@@ -159,7 +159,8 @@
     "alert_timestamp_ms": 1798730100000,
     "alert_price": 0.01727,
     "reported": [
-      "1H"
+      "1H",
+      "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:40:28.363826+00:00"
   },
@@ -208,6 +209,7 @@
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 95.02,
     "reported": [
+      "1H",
       "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:58:20.458440+00:00"
@@ -220,6 +222,7 @@
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 0.4222,
     "reported": [
+      "1H",
       "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:58:22.969429+00:00"
@@ -231,7 +234,10 @@
     "score": 3,
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 0.11141,
-    "reported": [],
+    "reported": [
+      "1H",
+      "CONFIRMED"
+    ],
     "created_at": "2026-12-31T15:58:24.486708+00:00"
   },
   "BTC/USDT:USDT:DOWN:1798731000000": {
@@ -242,6 +248,7 @@
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 50259.3,
     "reported": [
+      "1H",
       "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:58:35.479084+00:00"
@@ -254,6 +261,7 @@
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 1622.31,
     "reported": [
+      "1H",
       "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:58:47.287048+00:00"
@@ -265,7 +273,9 @@
     "score": 2,
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 1328.99,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T15:58:57.671867+00:00"
   },
   "NEAR/USDT:USDT:DOWN:1798731000000": {
@@ -275,7 +285,9 @@
     "score": 5,
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 2.541,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T15:59:03.239872+00:00"
   },
   "PONS/USDT:USDT:DOWN:1798731000000": {
@@ -285,7 +297,9 @@
     "score": 4,
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 0.1095,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T15:59:10.517418+00:00"
   },
   "SOL/USDT:USDT:DOWN:1798731000000": {
@@ -295,7 +309,9 @@
     "score": 3,
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 60.24,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T15:59:17.378562+00:00"
   },
   "SUI/USDT:USDT:DOWN:1798731000000": {
@@ -305,7 +321,9 @@
     "score": 4,
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 0.549,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T15:59:22.154353+00:00"
   },
   "WLD/USDT:USDT:DOWN:1798731000000": {
@@ -315,7 +333,9 @@
     "score": 5,
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 0.2259,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T15:59:26.689928+00:00"
   },
   "XPIN/USDT:USDT:DOWN:1798731000000": {
@@ -325,7 +345,9 @@
     "score": 3,
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 0.000674,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T15:59:32.628342+00:00"
   },
   "XVS/USDT:USDT:DOWN:1798731000000": {
@@ -335,7 +357,9 @@
     "score": 3,
     "alert_timestamp_ms": 1798731000000,
     "alert_price": 2.302,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T15:59:34.645984+00:00"
   },
   "1000PEPE/USDT:USDT:DOWN:1798733700000": {
@@ -415,7 +439,9 @@
     "score": 2,
     "alert_timestamp_ms": 1798733700000,
     "alert_price": 112.64,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T16:43:37.535868+00:00"
   },
   "RAY/USDT:USDT:DOWN:1798733700000": {
@@ -425,7 +451,9 @@
     "score": 3,
     "alert_timestamp_ms": 1798733700000,
     "alert_price": 1.2521,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T16:43:39.564222+00:00"
   },
   "SOXL/USDT:USDT:DOWN:1798733700000": {
@@ -435,7 +463,9 @@
     "score": 3,
     "alert_timestamp_ms": 1798733700000,
     "alert_price": 33.53,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T16:43:48.814666+00:00"
   },
   "XLM/USDT:USDT:DOWN:1798733700000": {
@@ -445,7 +475,9 @@
     "score": 3,
     "alert_timestamp_ms": 1798733700000,
     "alert_price": 0.10568,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T16:44:04.008860+00:00"
   },
   "ZAMA/USDT:USDT:DOWN:1798733700000": {
@@ -455,7 +487,59 @@
     "score": 3,
     "alert_timestamp_ms": 1798733700000,
     "alert_price": 0.04025,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2026-12-31T16:44:11.518565+00:00"
+  },
+  "ONDO/USDT:USDT:DOWN:1798736400000": {
+    "symbol": "ONDO/USDT:USDT",
+    "direction": "DOWN",
+    "status": "EARLY_DUMP_WATCH",
+    "score": 4,
+    "alert_timestamp_ms": 1798736400000,
+    "alert_price": 0.1302,
+    "reported": [],
+    "created_at": "2026-12-31T17:29:51.715382+00:00"
+  },
+  "OPENAI/USDT:USDT:DOWN:1798736400000": {
+    "symbol": "OPENAI/USDT:USDT",
+    "direction": "DOWN",
+    "status": "EARLY_DUMP_WATCH",
+    "score": 3,
+    "alert_timestamp_ms": 1798736400000,
+    "alert_price": 1367.17,
+    "reported": [],
+    "created_at": "2026-12-31T17:29:54.451548+00:00"
+  },
+  "PIPPIN/USDT:USDT:DOWN:1798736400000": {
+    "symbol": "PIPPIN/USDT:USDT",
+    "direction": "DOWN",
+    "status": "EARLY_DUMP_WATCH",
+    "score": 3,
+    "alert_timestamp_ms": 1798736400000,
+    "alert_price": 0.01028,
+    "reported": [],
+    "created_at": "2026-12-31T17:30:01.125910+00:00"
+  },
+  "XVS/USDT:USDT:UP:1798737300000": {
+    "symbol": "XVS/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_PREWATCH",
+    "score": 2,
+    "alert_timestamp_ms": 1798737300000,
+    "alert_price": 2.292,
+    "reported": [],
+    "created_at": "2026-12-31T17:30:42.525643+00:00"
+  },
+  "ZAMA/USDT:USDT:UP:1798737300000": {
+    "symbol": "ZAMA/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_PREWATCH",
+    "score": 2,
+    "alert_timestamp_ms": 1798737300000,
+    "alert_price": 0.04005,
+    "reported": [],
+    "created_at": "2026-12-31T17:30:45.127324+00:00"
   }
 }
