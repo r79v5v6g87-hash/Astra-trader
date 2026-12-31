@@ -307,9 +307,9 @@ def main():
         if remaining<=0: break
         if record_signal(candidate):
             found+=1
-            if send_signal(candidate):
-                daily_state["sent"]=int(daily_state.get("sent",0) or 0)+1
-                remaining-=1
+            daily_state["sent"]=int(daily_state.get("sent",0) or 0)+1
+            remaining-=1
+            send_signal(candidate)
     os.makedirs("data",exist_ok=True)
     with open(daily_path,"w",encoding="utf-8") as handle: json.dump(daily_state,handle)
     deliver_pending_updates()
