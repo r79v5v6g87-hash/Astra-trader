@@ -6,7 +6,11 @@
     "score": 2,
     "alert_timestamp_ms": 1798689600000,
     "alert_price": 0.07701,
-    "reported": [],
+    "reported": [
+      "1H",
+      "4H",
+      "CONFIRMED"
+    ],
     "created_at": "2026-12-31T04:15:04.055648+00:00"
   },
   "RED/USDT:USDT:UP:1798689600000": {
@@ -26,7 +30,11 @@
     "score": 3,
     "alert_timestamp_ms": 1798690500000,
     "alert_price": 4.42237,
-    "reported": [],
+    "reported": [
+      "1H",
+      "4H",
+      "CONFIRMED"
+    ],
     "created_at": "2026-12-31T04:33:17.181196+00:00"
   },
   "ZAMA/USDT:USDT:UP:1798690500000": {
@@ -36,7 +44,131 @@
     "score": 5,
     "alert_timestamp_ms": 1798690500000,
     "alert_price": 0.03942,
-    "reported": [],
+    "reported": [
+      "1H",
+      "4H",
+      "CONFIRMED"
+    ],
     "created_at": "2026-12-31T04:33:32.720304+00:00"
+  },
+  "BTW/USDT:USDT:UP:1798730100000": {
+    "symbol": "BTW/USDT:USDT",
+    "direction": "UP",
+    "status": "EARLY_PUMP_WATCH",
+    "score": 4,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 0.2574,
+    "reported": [],
+    "created_at": "2026-12-31T15:39:23.641743+00:00"
+  },
+  "CC/USDT:USDT:DOWN:1798730100000": {
+    "symbol": "CC/USDT:USDT",
+    "direction": "DOWN",
+    "status": "EARLY_DUMP_WATCH",
+    "score": 3,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 0.09764,
+    "reported": [],
+    "created_at": "2026-12-31T15:39:26.498372+00:00"
+  },
+  "KGEN/USDT:USDT:DOWN:1798730100000": {
+    "symbol": "KGEN/USDT:USDT",
+    "direction": "DOWN",
+    "status": "EARLY_DUMP_WATCH",
+    "score": 3,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 0.07817,
+    "reported": [],
+    "created_at": "2026-12-31T15:39:55.677438+00:00"
+  },
+  "LITE/USDT:USDT:DOWN:1798730100000": {
+    "symbol": "LITE/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_PREWATCH",
+    "score": 2,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 611.33,
+    "reported": [],
+    "created_at": "2026-12-31T15:39:58.079432+00:00"
+  },
+  "MAGMA/USDT:USDT:DOWN:1798730100000": {
+    "symbol": "MAGMA/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_CONFIRMED",
+    "score": 6,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 3.59532,
+    "reported": [],
+    "created_at": "2026-12-31T15:40:02.968506+00:00"
+  },
+  "MANA/USDT:USDT:UP:1798730100000": {
+    "symbol": "MANA/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_PREWATCH",
+    "score": 2,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 0.04461,
+    "reported": [],
+    "created_at": "2026-12-31T15:40:04.661774+00:00"
+  },
+  "PROVE/USDT:USDT:DOWN:1798730100000": {
+    "symbol": "PROVE/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_PREWATCH",
+    "score": 2,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 0.1092,
+    "reported": [],
+    "created_at": "2026-12-31T15:40:21.233817+00:00"
+  },
+  "SKHYNIX/USDT:USDT:DOWN:1798730100000": {
+    "symbol": "SKHYNIX/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_PREWATCH",
+    "score": 2,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 826.26,
+    "reported": [],
+    "created_at": "2026-12-31T15:40:26.978238+00:00"
+  },
+  "SKYAI/USDT:USDT:UP:1798730100000": {
+    "symbol": "SKYAI/USDT:USDT",
+    "direction": "UP",
+    "status": "EARLY_PUMP_WATCH",
+    "score": 3,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 0.01727,
+    "reported": [],
+    "created_at": "2026-12-31T15:40:28.363826+00:00"
+  },
+  "SNXX/USDT:USDT:DOWN:1798730100000": {
+    "symbol": "SNXX/USDT:USDT",
+    "direction": "DOWN",
+    "status": "EARLY_DUMP_WATCH",
+    "score": 3,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 14.143,
+    "reported": [],
+    "created_at": "2026-12-31T15:40:30.172104+00:00"
+  },
+  "VVV/USDT:USDT:UP:1798730100000": {
+    "symbol": "VVV/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_PREWATCH",
+    "score": 2,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 35.315,
+    "reported": [],
+    "created_at": "2026-12-31T15:40:45.305724+00:00"
+  },
+  "XPIN/USDT:USDT:UP:1798730100000": {
+    "symbol": "XPIN/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_PREWATCH",
+    "score": 2,
+    "alert_timestamp_ms": 1798730100000,
+    "alert_price": 0.00068,
+    "reported": [],
+    "created_at": "2026-12-31T15:40:55.499673+00:00"
   }
 }
