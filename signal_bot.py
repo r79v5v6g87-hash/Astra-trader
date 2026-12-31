@@ -165,6 +165,40 @@ def timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
     return True
 
 
+def entry_quality_ok(side, analyses):
+    """Reject weak/late entries while keeping 5m OR 1h confirmation sufficient."""
+    if side not in ("BUY", "SELL"):
+        return False
+    primary = analyses.get("15m", {})
+    fast = analyses.get("5m", {})
+    higher_1h = analyses.get("1h", {})
+    higher_4h = analyses.get("4h", {})
+    opposite = "SELL" if side == "BUY" else "BUY"
+
+    # Never enter against an active 5m trigger or against both higher timeframes.
+    if fast.get("signal") == opposite:
+        return False
+    if higher_1h.get("signal") == opposite and higher_4h.get("signal") == opposite:
+        return False
+
+    # Require independent confirmation from either the execution timeframe or 1h.
+    # A neutral 5m is acceptable only when 1h confirms the 15m setup.
+    if fast.get("signal") != side and higher_1h.get("signal") != side:
+        return False
+
+    # Avoid chasing an already stretched 15m setup.
+    base_warnings = " ".join(str(x) for x in primary.get("warnings", [] )).lower()
+    if "overbought; avoid chasing" in base_warnings or "oversold; avoid chasing" in base_warnings:
+        return False
+
+    directional_score = sum(
+        int(analyses.get(tf, {}).get("score", 0) or 0)
+        for tf in TIMEFRAMES
+        if analyses.get(tf, {}).get("signal") == side
+    )
+    return directional_score >= int(os.getenv("ASTRA_MIN_SIGNAL_SCORE", "7"))
+
+
 def build_signal(exchange,symbol):
     analyses={}; cache={}; frames={}
     for timeframe in TIMEFRAMES:
@@ -185,6 +219,9 @@ def build_signal(exchange,symbol):
     # The 4h trend may be neutral, but it must never directly oppose the trade.
     side=primary
     if not timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
+        return None,cache
+    if not entry_quality_ok(side, analyses):
+        print("Rejected {} {}: weak confirmation, stretched 15m momentum, or score below quality threshold".format(symbol, side))
         return None,cache
 
     base=analyses["15m"]
