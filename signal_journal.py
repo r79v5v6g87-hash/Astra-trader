@@ -72,6 +72,13 @@ def record_signal(signal):
         return False
     state = read_state()
     key = "{}:{}:{}".format(signal["symbol"], signal["side"], signal["signal_candle"])
+    # Do not send a fresh-candle duplicate while the same symbol/direction
+    # already has an active signal. Opposite-direction setups remain eligible.
+    if any(
+        item.get("symbol") == signal["symbol"] and item.get("side") == signal["side"]
+        for item in state["active"].values()
+    ):
+        return False
     if key in state["active"] or any(item.get("id") == key for item in state["closed"]):
         return False
     item = dict(signal)
