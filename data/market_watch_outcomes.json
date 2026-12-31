@@ -60,6 +60,7 @@
     "alert_price": 0.2574,
     "reported": [
       "1H",
+      "4H",
       "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:39:23.641743+00:00"
@@ -73,6 +74,7 @@
     "alert_price": 0.09764,
     "reported": [
       "1H",
+      "4H",
       "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:39:26.498372+00:00"
@@ -86,6 +88,7 @@
     "alert_price": 0.07817,
     "reported": [
       "1H",
+      "4H",
       "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:39:55.677438+00:00"
@@ -98,7 +101,8 @@
     "alert_timestamp_ms": 1798730100000,
     "alert_price": 611.33,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2026-12-31T15:39:58.079432+00:00"
   },
@@ -111,6 +115,7 @@
     "alert_price": 3.59532,
     "reported": [
       "1H",
+      "4H",
       "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:40:02.968506+00:00"
@@ -123,7 +128,8 @@
     "alert_timestamp_ms": 1798730100000,
     "alert_price": 0.04461,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2026-12-31T15:40:04.661774+00:00"
   },
@@ -135,7 +141,8 @@
     "alert_timestamp_ms": 1798730100000,
     "alert_price": 0.1092,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2026-12-31T15:40:21.233817+00:00"
   },
@@ -147,7 +154,8 @@
     "alert_timestamp_ms": 1798730100000,
     "alert_price": 826.26,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2026-12-31T15:40:26.978238+00:00"
   },
@@ -160,6 +168,7 @@
     "alert_price": 0.01727,
     "reported": [
       "1H",
+      "4H",
       "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:40:28.363826+00:00"
@@ -173,6 +182,7 @@
     "alert_price": 14.143,
     "reported": [
       "1H",
+      "4H",
       "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:40:30.172104+00:00"
@@ -185,7 +195,8 @@
     "alert_timestamp_ms": 1798730100000,
     "alert_price": 35.315,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2026-12-31T15:40:45.305724+00:00"
   },
@@ -197,7 +208,8 @@
     "alert_timestamp_ms": 1798730100000,
     "alert_price": 0.00068,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2026-12-31T15:40:55.499673+00:00"
   },
@@ -502,7 +514,8 @@
     "alert_timestamp_ms": 1798733700000,
     "alert_price": 0.04025,
     "reported": [
-      "1H"
+      "1H",
+      "CONFIRMED"
     ],
     "created_at": "2026-12-31T16:44:11.518565+00:00"
   },
