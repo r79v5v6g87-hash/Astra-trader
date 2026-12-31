@@ -56,6 +56,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/signals.jsonl data/signal_state.json data/alerted_alpha.json data/alerted_market.json data/alerted_events.json
           if [ -f data/market_brief_state.json ]; then git add data/market_brief_state.json; fi
+          if [ -f data/market_watch_outcomes.json ]; then git add data/market_watch_outcomes.json; fi
           if ! git diff --cached --quiet; then
             git commit -m "Update Astra signal journal [skip ci]"
             git push origin HEAD:astra-intelligence-v1
@@ -68,5 +69,6 @@ jobs:
           path: |
             data/signals.jsonl
             data/signal_state.json
+            data/market_watch_outcomes.json
           if-no-files-found: ignore
           retention-days: 30
