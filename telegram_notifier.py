@@ -80,7 +80,8 @@ def send_signal(signal):
     lines += [
         "R:R (TP1): 1:{}".format(_safe(signal.get("risk_reward_tp1"))),
         "Score: {}".format(_safe(signal.get("score"))),
-        "Analysis: Price Action + SMC",
+        "Analysis: Price Action + SMC + higher-timeframe confirmation",
+        "TP method: recent confirmed swing/liquidity levels (R:R is informational)",
     ]
     reasons = signal.get("reasons") or []
     if reasons:
