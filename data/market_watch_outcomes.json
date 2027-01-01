@@ -707,7 +707,8 @@
     "alert_price": 0.237,
     "reported": [
       "1H",
-      "4H"
+      "4H",
+      "CONFIRMED"
     ],
     "created_at": "2027-01-01T07:51:03.843545+00:00"
   },
@@ -799,7 +800,8 @@
     "alert_timestamp_ms": 1798822800000,
     "alert_price": 0.13048,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2027-01-01T17:18:49.204463+00:00"
   },
@@ -860,7 +862,8 @@
     "alert_timestamp_ms": 1798830000000,
     "alert_price": 1.452,
     "reported": [
-      "1H"
+      "1H",
+      "CONFIRMED"
     ],
     "created_at": "2027-01-01T19:31:04.009513+00:00"
   },
@@ -871,7 +874,9 @@
     "score": 5,
     "alert_timestamp_ms": 1798832700000,
     "alert_price": 130.32,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-01T20:14:00.234344+00:00"
   },
   "BANANA/USDT:USDT:UP:1798835400000": {
@@ -883,5 +888,55 @@
     "alert_price": 5.807,
     "reported": [],
     "created_at": "2027-01-01T20:57:43.586103+00:00"
+  },
+  "牛来/USDT:USDT:DOWN:1798838100000": {
+    "symbol": "牛来/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_CONFIRMED",
+    "score": 6,
+    "alert_timestamp_ms": 1798838100000,
+    "alert_price": 0.03365,
+    "reported": [],
+    "created_at": "2027-01-01T21:32:20.083035+00:00"
+  },
+  "INJ/USDT:USDT:DOWN:1798838100000": {
+    "symbol": "INJ/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_CONFIRMED",
+    "score": 6,
+    "alert_timestamp_ms": 1798838100000,
+    "alert_price": 4.882,
+    "reported": [],
+    "created_at": "2027-01-01T21:32:20.600177+00:00"
+  },
+  "USELESS/USDT:USDT:DOWN:1798838100000": {
+    "symbol": "USELESS/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_CONFIRMED",
+    "score": 5,
+    "alert_timestamp_ms": 1798838100000,
+    "alert_price": 0.09928,
+    "reported": [],
+    "created_at": "2027-01-01T21:32:21.071249+00:00"
+  },
+  "MARSCOIN/USDT:USDT:DOWN:1798838100000": {
+    "symbol": "MARSCOIN/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_CONFIRMED",
+    "score": 5,
+    "alert_timestamp_ms": 1798838100000,
+    "alert_price": 0.03751,
+    "reported": [],
+    "created_at": "2027-01-01T21:32:21.552886+00:00"
+  },
+  "TAO/USDT:USDT:DOWN:1798838100000": {
+    "symbol": "TAO/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_CONFIRMED",
+    "score": 5,
+    "alert_timestamp_ms": 1798838100000,
+    "alert_price": 146.19,
+    "reported": [],
+    "created_at": "2027-01-01T21:32:22.018233+00:00"
   }
 }
