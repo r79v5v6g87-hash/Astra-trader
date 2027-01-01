@@ -773,7 +773,8 @@
     "alert_timestamp_ms": 1798820100000,
     "alert_price": 39.554,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2027-01-01T16:30:46.284830+00:00"
   },
@@ -785,7 +786,8 @@
     "alert_timestamp_ms": 1798820100000,
     "alert_price": 0.10989,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2027-01-01T16:30:46.994654+00:00"
   },
@@ -845,7 +847,9 @@
     "score": 7,
     "alert_timestamp_ms": 1798830000000,
     "alert_price": 0.026804,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-01T19:31:03.503986+00:00"
   },
   "FLUID/USDT:USDT:DOWN:1798830000000": {
@@ -855,7 +859,9 @@
     "score": 5,
     "alert_timestamp_ms": 1798830000000,
     "alert_price": 1.452,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-01T19:31:04.009513+00:00"
   },
   "QNT/USDT:USDT:UP:1798832700000": {
@@ -867,5 +873,15 @@
     "alert_price": 130.32,
     "reported": [],
     "created_at": "2027-01-01T20:14:00.234344+00:00"
+  },
+  "BANANA/USDT:USDT:UP:1798835400000": {
+    "symbol": "BANANA/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_CONFIRMED",
+    "score": 6,
+    "alert_timestamp_ms": 1798835400000,
+    "alert_price": 5.807,
+    "reported": [],
+    "created_at": "2027-01-01T20:57:43.586103+00:00"
   }
 }
