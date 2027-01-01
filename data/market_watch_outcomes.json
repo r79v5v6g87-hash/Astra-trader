@@ -430,7 +430,8 @@
     "reported": [
       "1H",
       "24H",
-      "4H"
+      "4H",
+      "CONFIRMED"
     ],
     "created_at": "2026-12-31T16:42:24.737143+00:00"
   },
@@ -813,7 +814,8 @@
     "alert_timestamp_ms": 1798824600000,
     "alert_price": 0.01771,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2027-01-01T17:56:34.366587+00:00"
   },
@@ -826,6 +828,7 @@
     "alert_price": 0.000616,
     "reported": [
       "1H",
+      "4H",
       "CONFIRMED"
     ],
     "created_at": "2027-01-01T17:56:35.061236+00:00"
@@ -838,7 +841,8 @@
     "alert_timestamp_ms": 1798824600000,
     "alert_price": 0.00384,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2027-01-01T17:56:35.683019+00:00"
   },
@@ -886,7 +890,9 @@
     "score": 6,
     "alert_timestamp_ms": 1798835400000,
     "alert_price": 5.807,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-01T20:57:43.586103+00:00"
   },
   "牛来/USDT:USDT:DOWN:1798838100000": {
