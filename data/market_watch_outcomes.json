@@ -665,5 +665,15 @@
       "1H"
     ],
     "created_at": "2027-01-01T07:51:03.843545+00:00"
+  },
+  "FARTCOIN/USDT:USDT:UP:1798801200000": {
+    "symbol": "FARTCOIN/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_CONFIRMED",
+    "score": 6,
+    "alert_timestamp_ms": 1798801200000,
+    "alert_price": 0.06613,
+    "reported": [],
+    "created_at": "2027-01-01T11:23:49.131757+00:00"
   }
 }
