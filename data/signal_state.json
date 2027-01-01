@@ -98,6 +98,64 @@
       "id": "PIEVERSE/USDT:USDT:BUY:1798722900000",
       "status": "ACTIVE",
       "reached_targets": []
+    },
+    "VVV/USDT:USDT:BUY:1798773300000": {
+      "symbol": "VVV/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 35.086,
+      "stop_loss": 34.89908928571428,
+      "tp1": 35.516,
+      "tp2": 36.194,
+      "tp3": 36.294,
+      "tp4": 36.459,
+      "risk_reward_tp1": 2.3,
+      "score": 20,
+      "higher_timeframe_votes": 2,
+      "quality_rank": {
+        "4h_confirmation": 1,
+        "1h_confirmation": 1,
+        "directional_score": 20,
+        "tp1_rr": 2.3
+      },
+      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
+      "timeframe_context": {
+        "5m": "BUY",
+        "15m": "BUY",
+        "1h": "BUY",
+        "4h": "BUY"
+      },
+      "votes": {
+        "buy": 4,
+        "sell": 0
+      },
+      "reasons": [
+        "5m: Price is above EMA200 (context only)",
+        "5m: Bullish Break of Structure",
+        "5m: Bullish Fair Value Gap",
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bullish Break of Structure",
+        "15m: Bullish Change of Character",
+        "15m: Bullish engulfing price action",
+        "1h: Price is above EMA200 (context only)",
+        "1h: Bullish Break of Structure",
+        "1h: Bullish engulfing price action",
+        "4h: Price is above EMA200 (context only)",
+        "4h: Bullish liquidity sweep",
+        "4h: Bullish rejection candle"
+      ],
+      "warnings": [],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 0.936,
+      "atr": 0.1996428571428583,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798773300000",
+      "signal_candle_ms": 1798774199999,
+      "created_at": "2027-01-01T03:31:16.018567+00:00",
+      "id": "VVV/USDT:USDT:BUY:1798773300000",
+      "status": "ACTIVE",
+      "reached_targets": []
     }
   },
   "closed": [
