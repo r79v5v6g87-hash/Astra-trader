@@ -200,7 +200,8 @@
     "alert_price": 35.315,
     "reported": [
       "1H",
-      "4H"
+      "4H",
+      "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:40:45.305724+00:00"
   },
@@ -689,5 +690,15 @@
     "alert_price": 0.09235,
     "reported": [],
     "created_at": "2027-01-01T13:56:24.412725+00:00"
+  },
+  "FLUID/USDT:USDT:UP:1798811100000": {
+    "symbol": "FLUID/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_CONFIRMED",
+    "score": 5,
+    "alert_timestamp_ms": 1798811100000,
+    "alert_price": 1.541,
+    "reported": [],
+    "created_at": "2027-01-01T14:14:14.376708+00:00"
   }
 }
