@@ -636,7 +636,8 @@
     "alert_price": 0.01876,
     "reported": [
       "1H",
-      "4H"
+      "4H",
+      "CONFIRMED"
     ],
     "created_at": "2027-01-01T00:18:14.054695+00:00"
   },
