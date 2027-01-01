@@ -747,7 +747,8 @@
     "alert_timestamp_ms": 1798811100000,
     "alert_price": 1.541,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2027-01-01T14:14:14.376708+00:00"
   },
@@ -759,7 +760,8 @@
     "alert_timestamp_ms": 1798812000000,
     "alert_price": 0.07634,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2027-01-01T14:17:14.740428+00:00"
   },
@@ -794,7 +796,9 @@
     "score": 5,
     "alert_timestamp_ms": 1798822800000,
     "alert_price": 0.13048,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-01T17:18:49.204463+00:00"
   },
   "SKYAI/USDT:USDT:UP:1798824600000": {
@@ -814,7 +818,9 @@
     "score": 6,
     "alert_timestamp_ms": 1798824600000,
     "alert_price": 0.000616,
-    "reported": [],
+    "reported": [
+      "CONFIRMED"
+    ],
     "created_at": "2027-01-01T17:56:35.061236+00:00"
   },
   "PENGU/USDT:USDT:UP:1798824600000": {
