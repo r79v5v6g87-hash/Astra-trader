@@ -3,7 +3,7 @@ name: Astra Alpha Pump-Dump Add-on
 on:
   workflow_dispatch:
   schedule:
-    # Offset from the busiest minute to reduce GitHub schedule queue delays.
+    # Offset from the busiest minute; validate the isolated scanner on workflow updates.
     - cron: "3-58/5 * * * *"
   push:
     paths:
