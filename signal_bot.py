@@ -158,17 +158,42 @@ def structure_trade_levels(raw_candles, side, entry):
     }
 
 
+def higher_timeframe_supports(side, analysis):
+    """Use higher-timeframe trend/structure as context, not a fresh candle signal vote."""
+    if side not in ("BUY", "SELL") or not isinstance(analysis, dict):
+        return False
+    trend = "BULLISH" if side == "BUY" else "BEARISH"
+    return (
+        analysis.get("signal") == side
+        or analysis.get("trend") == trend
+        or analysis.get("market_structure") == trend
+    )
+
+
+def higher_timeframe_opposes(side, analysis):
+    """Count a higher timeframe as opposing only when its signal and context oppose."""
+    if side not in ("BUY", "SELL") or not isinstance(analysis, dict):
+        return False
+    opposite = "SELL" if side == "BUY" else "BUY"
+    matching_trend = "BULLISH" if side == "BUY" else "BEARISH"
+    return (
+        analysis.get("signal") == opposite
+        and analysis.get("trend") != matching_trend
+        and analysis.get("market_structure") != matching_trend
+    )
+
+
 def timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
-    """Require aligned 5m/15m and at least one supporting 1h/4h context."""
+    """Require 5m/15m triggers plus directional context from 1h or 4h."""
     if side not in ("BUY", "SELL"):
         return False
-    higher = (higher_1h, higher_4h)
-    # One opposing higher timeframe is a caution, not a veto; at least
-    # one higher timeframe must still support the 15m setup.
     return (
         primary == side
         and fast == side
-        and any(value == side for value in higher)
+        and (
+            higher_timeframe_supports(side, higher_1h)
+            or higher_timeframe_supports(side, higher_4h)
+        )
     )
 
 
@@ -186,11 +211,11 @@ def entry_quality_ok(side, analyses):
         return False
     # 1h/4h provide top-down context. One opposing timeframe is allowed
     # as a caution; if both oppose, there is no higher-timeframe support.
-    higher_signals = (higher_1h.get("signal"), higher_4h.get("signal"))
-    opposing_higher = sum(value == opposite for value in higher_signals)
-    higher_support = sum(value == side for value in higher_signals)
-    # A single opposing higher timeframe is allowed with reduced confidence.
-    # No higher-timeframe support is still a hard rejection.
+    higher_analyses = (higher_1h, higher_4h)
+    opposing_higher = sum(higher_timeframe_opposes(side, item) for item in higher_analyses)
+    higher_support = sum(higher_timeframe_supports(side, item) for item in higher_analyses)
+    # A higher timeframe confirms through trend/structure context; it need not
+    # print a new BUY/SELL event on its latest candle.
     if higher_support == 0:
         return False
 
@@ -252,8 +277,8 @@ def build_signal(exchange,symbol):
 
     # Require a live 5m trigger aligned with the 15m setup; 1h/4h opposition vetoes entry.
     side=primary
-    if not timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
-        return reject("timeframe_alignment_or_direction")
+    if not timeframe_alignment_ok(side, fast, primary, analyses["1h"], analyses["4h"]):
+        return reject("timeframe_alignment_or_higher_context")
     if not entry_quality_ok(side, analyses):
         primary_score=int(analyses["15m"].get("score",0) or 0)
         fast_score=int(analyses["5m"].get("score",0) or 0)
@@ -319,12 +344,14 @@ def build_signal(exchange,symbol):
     monitor_start_ms=signal_ms+15*60*1000-1
     reasons=["5m retest confirmed; EMA20 extension {:.2f} ATR".format(entry_check["extension_atr"])]; warnings=[]
     opposite = "SELL" if side == "BUY" else "BUY"
-    if higher_1h == opposite and higher_4h == opposite:
-        warnings.append("Both 1h and 4h oppose this reversal setup; require exceptional lower-timeframe confirmation")
-    elif higher_1h == opposite or higher_4h == opposite:
-        warnings.append("One higher timeframe opposes the setup; confidence is reduced")
-    elif higher_1h == "WAIT" and higher_4h == "WAIT":
-        warnings.append("1h/4h are neutral; direction comes from 15m structure and 5m trigger")
+    h1_support = higher_timeframe_supports(side, analyses["1h"])
+    h4_support = higher_timeframe_supports(side, analyses["4h"])
+    h1_opposes = higher_timeframe_opposes(side, analyses["1h"])
+    h4_opposes = higher_timeframe_opposes(side, analyses["4h"])
+    if h1_opposes and h4_opposes:
+        warnings.append("Both 1h and 4h context oppose this reversal setup; confidence is reduced")
+    elif h1_opposes or h4_opposes:
+        warnings.append("One higher timeframe context opposes the setup; confidence is reduced")
     for tf in TIMEFRAMES:
         if analyses[tf].get("signal")==side:
             reasons.extend(["{}: {}".format(tf,r) for r in analyses[tf].get("reasons",[])[:6]])
@@ -335,15 +362,16 @@ def build_signal(exchange,symbol):
         "tp3":levels[2] if len(levels)>2 else None,"tp4":levels[3] if len(levels)>3 else None,
         "risk_reward_tp1":round(rr,2),
         "score":int(sum(analyses[tf].get("score",0) or 0 for tf in TIMEFRAMES if analyses[tf].get("signal")==side)),
-        "higher_timeframe_votes":int(higher_1h == side) + int(higher_4h == side),
+        "higher_timeframe_votes":int(h1_support) + int(h4_support),
         "quality_rank":{
-            "4h_confirmation":int(higher_4h == side),
-            "1h_confirmation":int(higher_1h == side),
+            "4h_confirmation":int(h4_support),
+            "1h_confirmation":int(h1_support),
             "directional_score":int(sum(analyses[tf].get("score",0) or 0 for tf in TIMEFRAMES if analyses[tf].get("signal")==side)),
             "tp1_rr":round(rr,2),
         },
         "confidence_label":"PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
-        "timeframe_context":{"5m":fast,"15m":primary,"1h":higher_1h,"4h":higher_4h},
+        "timeframe_context":{"5m":fast,"15m":primary,"1h":higher_1h,"4h":higher_4h,
+                             "1h_context_support":h1_support,"4h_context_support":h4_support},
         "votes":{"buy":buy_votes,"sell":sell_votes},
         "reasons":reasons,
         "warnings":warnings,
