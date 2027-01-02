@@ -8,6 +8,7 @@ import ccxt
 import pandas as pd
 
 from strategies import analyze_market
+from entry_quality import evaluate_entry_quality
 from signal_journal import (
     active_symbols, mark_notification_sent, pending_notifications,
     record_signal, update_outcomes, summary,
@@ -285,6 +286,12 @@ def build_signal(exchange,symbol):
     if not pd.notna(entry) or entry <= 0:
         return reject("invalid_5m_entry_price")
 
+    # Do not chase an extended 5m trigger. Require a directional rejection
+    # near EMA20 (or a reclaimed recent breakout level) before publishing.
+    entry_check = evaluate_entry_quality(cache["5m"], side)
+    if not entry_check["ok"]:
+        return reject(entry_check["reason"])
+
     plan=structure_trade_levels(cache["15m"],side,entry)
     if not plan:
         return reject("no_valid_swing_structure_or_stop_distance")
@@ -346,6 +353,7 @@ def build_signal(exchange,symbol):
         "atr":plan["atr"],
         "target_basis":plan["target_basis"],
         "target_note":"Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+        "entry_quality":entry_check,
         "signal_candle":str(signal_ms),"signal_candle_ms":monitor_start_ms,
         "created_at":datetime.now(timezone.utc).isoformat()}
     return signal,cache
