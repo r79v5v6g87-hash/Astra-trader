@@ -33,6 +33,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ASTRA_MAX_SYMBOLS: "200"
+          ASTRA_MIN_SIGNAL_SCORE: "7"
           ASTRA_MIN_QUOTE_VOLUME: "100000"
         run: python -u signal_bot.py
       - name: Persist signal journal
