@@ -1,5 +1,7 @@
+import os
+import tempfile
 import unittest
-from live_flow_detector import FlowDetector
+from live_flow_detector import FlowDetector, OutcomeTracker
 
 
 class FlowDetectorTests(unittest.TestCase):
@@ -23,7 +25,7 @@ class FlowDetectorTests(unittest.TestCase):
         for minute in range(13):
             for j in range(8):
                 ts = start + minute * 60_000 + j * 1000
-                detector.add_trade("TEST", "ABCUSDT", ts, 100, 1000, False)
+                detector.add_trade("TEST", "ABCUSDT", ts, 100, 30000, False)
         result = None
         # A burst with a sufficiently large price move and aggressive buying.
         for j in range(12):
@@ -32,6 +34,31 @@ class FlowDetectorTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result["event"], "PUMP")
         self.assertGreaterEqual(result["score"], 1)
+
+
+class OutcomeTrackerTests(unittest.TestCase):
+    def test_reports_pump_follow_through_after_five_minutes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tracker = OutcomeTracker(os.path.join(folder, "state.json"))
+            tracker.register({
+                "venue": "TEST", "symbol": "ABCUSDT", "event": "PUMP",
+                "price": 100.0, "timestamp": 1000.0,
+            })
+            reports = tracker.on_trade("TEST", "ABCUSDT", 101.0, now=1300.0)
+            self.assertEqual(len(reports), 1)
+            self.assertEqual(reports[0]["checkpoint_min"], 5)
+            self.assertEqual(reports[0]["verdict"], "CONTINUED")
+            self.assertAlmostEqual(reports[0]["change_pct"], 1.0)
+
+    def test_reports_dump_reversal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tracker = OutcomeTracker(os.path.join(folder, "state.json"))
+            tracker.register({
+                "venue": "TEST", "symbol": "ABCUSDT", "event": "DUMP",
+                "price": 100.0, "timestamp": 2000.0,
+            })
+            reports = tracker.on_trade("TEST", "ABCUSDT", 101.0, now=2300.0)
+            self.assertEqual(reports[0]["verdict"], "REVERSED")
 
 
 if __name__ == "__main__":
