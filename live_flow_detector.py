@@ -127,7 +127,8 @@ class FlowDetector:
 
 OUTCOME_STATE_FILE = os.getenv("ASTRA_OUTCOME_STATE_FILE", "astra_live_outcomes.json")
 OUTCOME_CHECKPOINTS = (300, 900, 1800)
-OUTCOME_THRESHOLD_PCT = float(os.getenv("ASTRA_OUTCOME_THRESHOLD_PCT", "0.50"))
+OUTCOME_SUCCESS_PCT = float(os.getenv("ASTRA_OUTCOME_SUCCESS_PCT", "5.0"))
+OUTCOME_FAILURE_PCT = float(os.getenv("ASTRA_OUTCOME_FAILURE_PCT", "2.0"))
 
 
 class OutcomeTracker:
@@ -200,10 +201,10 @@ class OutcomeTracker:
             age = now - float(record["started_at"])
             for checkpoint in OUTCOME_CHECKPOINTS:
                 if age >= checkpoint and checkpoint not in record["reported"]:
-                    if signed_move >= OUTCOME_THRESHOLD_PCT:
-                        verdict = "CONTINUED"
-                    elif signed_move <= -OUTCOME_THRESHOLD_PCT:
-                        verdict = "REVERSED"
+                    if signed_move >= OUTCOME_SUCCESS_PCT:
+                        verdict = "SUCCESS"
+                    elif signed_move <= -OUTCOME_FAILURE_PCT:
+                        verdict = "FAILURE"
                     else:
                         verdict = "NO_CLEAR_FOLLOW_THROUGH"
                     reports.append({
@@ -246,8 +247,8 @@ async def outcome_watch_loop(tracker):
 
 def format_outcome(report):
     labels = {
-        "CONTINUED": "ادامه در جهت هشدار",
-        "REVERSED": "برگشت خلاف جهت هشدار",
+        "SUCCESS": "موفق: حرکت حداقل ۵٪ در جهت هشدار",
+        "FAILURE": "ناموفق: حرکت حداقل ۲٪ خلاف جهت هشدار",
         "NO_CLEAR_FOLLOW_THROUGH": "حرکت واضح تأیید نشد",
     }
     return (
