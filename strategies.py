@@ -329,100 +329,167 @@ def detect_market_structure(df):
 # =========================================================
 
 def detect_smc(df):
+    """Detect confirmed SMC events; avoid scoring untouched or already-invalidated zones."""
     df = df.copy()
+    size = len(df)
 
-    # Fair Value Gaps
-    df["bullish_fvg"] = (
-        df["low"] > df["high"].shift(2)
+    # Candle displacement is measured relative to both candle body and
+    # recent traded volume. It is used to qualify gaps and BOS events.
+    bullish_displacement = (
+        (df["close"] > df["open"])
+        & (df["body_ratio"] >= 0.55)
+        & (df["volume_ratio"] >= 1.0)
+    )
+    bearish_displacement = (
+        (df["close"] < df["open"])
+        & (df["body_ratio"] >= 0.55)
+        & (df["volume_ratio"] >= 1.0)
+    )
+    df["bullish_displacement"] = bullish_displacement.fillna(False)
+    df["bearish_displacement"] = bearish_displacement.fillna(False)
+
+    # Raw three-candle FVGs are valid only when the middle candle shows
+    # directional displacement and the gap is material relative to ATR.
+    gap_min = (df["atr"].fillna(0) * 0.08).clip(lower=1e-12)
+    bull_gap = df["low"] - df["high"].shift(2)
+    bear_gap = df["low"].shift(2) - df["high"]
+    raw_bull_fvg = (
+        (bull_gap >= gap_min)
+        & df["bullish_displacement"].shift(1).fillna(False)
+    )
+    raw_bear_fvg = (
+        (bear_gap >= gap_min)
+        & df["bearish_displacement"].shift(1).fillna(False)
     )
 
-    df["bearish_fvg"] = (
-        df["high"] < df["low"].shift(2)
-    )
+    df["bullish_fvg"] = False
+    df["bearish_fvg"] = False
+    df["bullish_fvg_low"] = np.nan
+    df["bullish_fvg_high"] = np.nan
+    df["bearish_fvg_low"] = np.nan
+    df["bearish_fvg_high"] = np.nan
 
-    df["bullish_fvg_low"] = np.where(
-        df["bullish_fvg"],
-        df["high"].shift(2),
-        np.nan
-    )
+    # A gap contributes only on a later, directional retest while it
+    # remains unfilled. This prevents a newly-created gap from being
+    # mistaken for an entry confirmation.
+    for i in range(3, size):
+        for j in range(max(0, i - 30), i):
+            if bool(raw_bull_fvg.iloc[j]):
+                zone_low = float(df.at[j - 2, "high"])
+                zone_high = float(df.at[j, "low"])
+                later = df.iloc[j + 1:i + 1]
+                invalidated = bool((later["close"] < zone_low).any())
+                touched = (
+                    float(df.at[i, "low"]) <= zone_high
+                    and float(df.at[i, "high"]) >= zone_low
+                )
+                midpoint = (zone_low + zone_high) / 2.0
+                if (not invalidated and touched
+                        and float(df.at[i, "close"]) > midpoint
+                        and float(df.at[i, "close"]) > float(df.at[i, "open"])):
+                    df.at[i, "bullish_fvg"] = True
+                    df.at[i, "bullish_fvg_low"] = zone_low
+                    df.at[i, "bullish_fvg_high"] = zone_high
+                    break
 
-    df["bullish_fvg_high"] = np.where(
-        df["bullish_fvg"],
-        df["low"],
-        np.nan
-    )
+            if bool(raw_bear_fvg.iloc[j]):
+                zone_low = float(df.at[j, "high"])
+                zone_high = float(df.at[j - 2, "low"])
+                later = df.iloc[j + 1:i + 1]
+                invalidated = bool((later["close"] > zone_high).any())
+                touched = (
+                    float(df.at[i, "high"]) >= zone_low
+                    and float(df.at[i, "low"]) <= zone_high
+                )
+                midpoint = (zone_low + zone_high) / 2.0
+                if (not invalidated and touched
+                        and float(df.at[i, "close"]) < midpoint
+                        and float(df.at[i, "close"]) < float(df.at[i, "open"])):
+                    df.at[i, "bearish_fvg"] = True
+                    df.at[i, "bearish_fvg_low"] = zone_low
+                    df.at[i, "bearish_fvg_high"] = zone_high
+                    break
 
-    df["bearish_fvg_low"] = np.where(
-        df["bearish_fvg"],
-        df["high"],
-        np.nan
-    )
-
-    df["bearish_fvg_high"] = np.where(
-        df["bearish_fvg"],
-        df["low"].shift(2),
-        np.nan
-    )
-
-    # Liquidity sweeps
+    # Liquidity sweep: first identify a stop run, then wait for a later
+    # displacement candle to break the sweep candle's opposite extreme.
     old_low = df["low"].shift(1).rolling(10).min()
     old_high = df["high"].shift(1).rolling(10).max()
-
-    df["bullish_sweep"] = (
+    raw_bull_sweep = (
         (df["low"] < old_low)
         & (df["close"] > old_low)
-    )
-
-    df["bearish_sweep"] = (
+        & (df["close_position"] >= 0.55)
+    ).fillna(False)
+    raw_bear_sweep = (
         (df["high"] > old_high)
         & (df["close"] < old_high)
-    )
+        & (df["close_position"] <= 0.45)
+    ).fillna(False)
 
-    # Displacement
-    df["bullish_displacement"] = (
-        (df["close"] > df["open"])
-        & (df["body_ratio"] >= 0.60)
-        & (df["volume_ratio"] >= 1.0)
-    )
+    df["bullish_sweep"] = False
+    df["bearish_sweep"] = False
+    for i in range(1, size):
+        for j in range(max(0, i - 3), i):
+            if (bool(raw_bull_sweep.iloc[j])
+                    and bool(df.at[i, "bullish_displacement"])
+                    and float(df.at[i, "close"]) > float(df.at[j, "high"])):
+                df.at[i, "bullish_sweep"] = True
+                break
+            if (bool(raw_bear_sweep.iloc[j])
+                    and bool(df.at[i, "bearish_displacement"])
+                    and float(df.at[i, "close"]) < float(df.at[j, "low"])):
+                df.at[i, "bearish_sweep"] = True
+                break
 
-    df["bearish_displacement"] = (
-        (df["close"] < df["open"])
-        & (df["body_ratio"] >= 0.60)
-        & (df["volume_ratio"] >= 1.0)
-    )
-
-    # Order Blocks: last opposite candle before BOS.
+    # Order blocks are created by a BOS with displacement. They score
+    # only after a later retest and directional reaction, provided price
+    # has not closed through the invalidation side of the zone.
     df["bullish_order_block"] = False
     df["bearish_order_block"] = False
-
     df["bullish_ob_low"] = np.nan
     df["bullish_ob_high"] = np.nan
-
     df["bearish_ob_low"] = np.nan
     df["bearish_ob_high"] = np.nan
 
-    for i in range(12, len(df)):
-        if (
-            df.at[i, "bullish_bos"]
-            and df.at[i, "bullish_displacement"]
-        ):
+    bull_ob_events = []
+    bear_ob_events = []
+    for i in range(12, size):
+        if bool(df.at[i, "bullish_bos"]) and bool(df.at[i, "bullish_displacement"]):
             for j in range(i - 1, max(-1, i - 13), -1):
-                if df.at[j, "close"] < df.at[j, "open"]:
-                    df.at[i, "bullish_order_block"] = True
-                    df.at[i, "bullish_ob_low"] = df.at[j, "low"]
-                    df.at[i, "bullish_ob_high"] = df.at[j, "high"]
+                if float(df.at[j, "close"]) < float(df.at[j, "open"]):
+                    bull_ob_events.append((i, j, float(df.at[j, "low"]), float(df.at[j, "high"])))
+                    break
+        if bool(df.at[i, "bearish_bos"]) and bool(df.at[i, "bearish_displacement"]):
+            for j in range(i - 1, max(-1, i - 13), -1):
+                if float(df.at[j, "close"]) > float(df.at[j, "open"]):
+                    bear_ob_events.append((i, j, float(df.at[j, "low"]), float(df.at[j, "high"])))
                     break
 
-        if (
-            df.at[i, "bearish_bos"]
-            and df.at[i, "bearish_displacement"]
-        ):
-            for j in range(i - 1, max(-1, i - 13), -1):
-                if df.at[j, "close"] > df.at[j, "open"]:
-                    df.at[i, "bearish_order_block"] = True
-                    df.at[i, "bearish_ob_low"] = df.at[j, "low"]
-                    df.at[i, "bearish_ob_high"] = df.at[j, "high"]
-                    break
+    for i in range(size):
+        for event_i, candle_i, zone_low, zone_high in reversed(bull_ob_events):
+            if event_i >= i or i - event_i > 40:
+                continue
+            later = df.iloc[event_i + 1:i + 1]
+            if bool((later["close"] < zone_low).any()):
+                continue
+            touched = float(df.at[i, "low"]) <= zone_high and float(df.at[i, "high"]) >= zone_low
+            if touched and float(df.at[i, "close"]) > (zone_low + zone_high) / 2 and float(df.at[i, "close"]) > float(df.at[i, "open"]):
+                df.at[i, "bullish_order_block"] = True
+                df.at[i, "bullish_ob_low"] = zone_low
+                df.at[i, "bullish_ob_high"] = zone_high
+                break
+
+        for event_i, candle_i, zone_low, zone_high in reversed(bear_ob_events):
+            if event_i >= i or i - event_i > 40:
+                continue
+            later = df.iloc[event_i + 1:i + 1]
+            if bool((later["close"] > zone_high).any()):
+                continue
+            touched = float(df.at[i, "high"]) >= zone_low and float(df.at[i, "low"]) <= zone_high
+            if touched and float(df.at[i, "close"]) < (zone_low + zone_high) / 2 and float(df.at[i, "close"]) < float(df.at[i, "open"]):
+                df.at[i, "bearish_order_block"] = True
+                df.at[i, "bearish_ob_low"] = zone_low
+                df.at[i, "bearish_ob_high"] = zone_high
+                break
 
     return df
 
