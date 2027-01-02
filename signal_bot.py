@@ -196,7 +196,7 @@ def entry_quality_ok(side, analyses):
     primary_score = int(primary.get("score", 0) or 0)
     fast_score = int(fast.get("score", 0) or 0)
     directional_score = primary_score + fast_score
-    min_total = int(os.getenv("ASTRA_MIN_SIGNAL_SCORE", "10"))
+    min_total = int(os.getenv("ASTRA_MIN_SIGNAL_SCORE", "7"))
     min_primary = int(os.getenv("ASTRA_MIN_15M_SCORE", "5"))
     min_fast = int(os.getenv("ASTRA_MIN_5M_SCORE", "3"))
     if primary_score < min_primary or fast_score < min_fast or directional_score < min_total:
@@ -254,7 +254,7 @@ def build_signal(exchange,symbol):
             reason="15m_score_below_threshold"
         elif fast_score < int(os.getenv("ASTRA_MIN_5M_SCORE","3")):
             reason="5m_score_below_threshold"
-        elif primary_score+fast_score < int(os.getenv("ASTRA_MIN_SIGNAL_SCORE","10")):
+        elif primary_score+fast_score < int(os.getenv("ASTRA_MIN_SIGNAL_SCORE","7")):
             reason="combined_score_below_threshold"
         elif not any(term in reasons for term in ("break of structure","change of character","liquidity sweep","order block","fair value gap")):
             reason="missing_structure_or_liquidity_evidence"
