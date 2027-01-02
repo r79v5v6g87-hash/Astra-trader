@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - .github/workflows/alpha-pump-addon.yml
+      - alpha_pump_signal_engine.py
 
 permissions:
   contents: write
@@ -43,6 +44,8 @@ jobs:
           ASTRA_PUMP_CHANGE_PCT: "3.0"
           ASTRA_DUMP_CHANGE_PCT: "3.0"
           ASTRA_EVENT_VOLUME_SPIKE: "1.8"
+          ASTRA_EVENT_WATCH_CHANGE_PCT: "1.0"
+          ASTRA_EVENT_WATCH_VOLUME_SPIKE: "1.2"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -u alpha_pump_signal_engine.py
