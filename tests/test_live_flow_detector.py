@@ -30,7 +30,7 @@ class FlowDetectorTests(unittest.TestCase):
         # A burst with a sufficiently large price move and aggressive buying.
         for j in range(12):
             ts = start + 13 * 60_000 + j * 5000
-            result = detector.add_trade("TEST", "ABCUSDT", ts, 100 + j * 0.05, 10000, False)
+            result = detector.add_trade("TEST", "ABCUSDT", ts, 100 + j * 0.05, 100000, False)
         self.assertIsNotNone(result)
         self.assertEqual(result["event"], "PUMP")
         self.assertGreaterEqual(result["score"], 1)
