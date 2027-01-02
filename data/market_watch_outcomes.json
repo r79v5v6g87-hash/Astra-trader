@@ -360,7 +360,8 @@
     "reported": [
       "1H",
       "24H",
-      "4H"
+      "4H",
+      "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:59:17.378562+00:00"
   },
@@ -717,6 +718,7 @@
     "alert_price": 0.237,
     "reported": [
       "1H",
+      "24H",
       "4H",
       "CONFIRMED"
     ],
@@ -919,7 +921,8 @@
     "alert_price": 0.03365,
     "reported": [
       "1H",
-      "4H"
+      "4H",
+      "CONFIRMED"
     ],
     "created_at": "2027-01-01T21:32:20.083035+00:00"
   },
@@ -1066,6 +1069,7 @@
     "alert_price": 0.03571,
     "reported": [
       "1H",
+      "4H",
       "CONFIRMED"
     ],
     "created_at": "2027-01-02T04:20:20.480824+00:00"
@@ -1078,7 +1082,8 @@
     "alert_timestamp_ms": 1798862400000,
     "alert_price": 0.1979,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2027-01-02T04:20:21.152748+00:00"
   },
@@ -1101,7 +1106,59 @@
     "score": 5,
     "alert_timestamp_ms": 1798871400000,
     "alert_price": 0.02243,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-02T06:51:07.083872+00:00"
+  },
+  "BICO/USDT:USDT:UP:1798876800000": {
+    "symbol": "BICO/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_CONFIRMED",
+    "score": 7,
+    "alert_timestamp_ms": 1798876800000,
+    "alert_price": 0.010026,
+    "reported": [],
+    "created_at": "2027-01-02T08:29:19.859799+00:00"
+  },
+  "BANANA/USDT:USDT:UP:1798876800000": {
+    "symbol": "BANANA/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_CONFIRMED",
+    "score": 6,
+    "alert_timestamp_ms": 1798876800000,
+    "alert_price": 5.119,
+    "reported": [],
+    "created_at": "2027-01-02T08:29:20.347441+00:00"
+  },
+  "BAN/USDT:USDT:UP:1798876800000": {
+    "symbol": "BAN/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_CONFIRMED",
+    "score": 5,
+    "alert_timestamp_ms": 1798876800000,
+    "alert_price": 0.16252,
+    "reported": [],
+    "created_at": "2027-01-02T08:29:20.871107+00:00"
+  },
+  "ENA/USDT:USDT:DOWN:1798876800000": {
+    "symbol": "ENA/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_CONFIRMED",
+    "score": 5,
+    "alert_timestamp_ms": 1798876800000,
+    "alert_price": 0.11204,
+    "reported": [],
+    "created_at": "2027-01-02T08:29:21.352553+00:00"
+  },
+  "INIT/USDT:USDT:UP:1798876800000": {
+    "symbol": "INIT/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_CONFIRMED",
+    "score": 5,
+    "alert_timestamp_ms": 1798876800000,
+    "alert_price": 0.1984,
+    "reported": [],
+    "created_at": "2027-01-02T08:29:21.832721+00:00"
   }
 }
