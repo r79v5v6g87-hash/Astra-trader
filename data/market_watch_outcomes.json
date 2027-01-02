@@ -1138,7 +1138,8 @@
     "alert_price": 0.010026,
     "reported": [
       "1H",
-      "4H"
+      "4H",
+      "CONFIRMED"
     ],
     "created_at": "2027-01-02T08:29:19.859799+00:00"
   },
@@ -1257,7 +1258,8 @@
     "alert_timestamp_ms": 1798899300000,
     "alert_price": 0.08412,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2027-01-02T14:38:28.184303+00:00"
   },
@@ -1269,7 +1271,8 @@
     "alert_timestamp_ms": 1798901100000,
     "alert_price": 5.419,
     "reported": [
-      "1H"
+      "1H",
+      "4H"
     ],
     "created_at": "2027-01-02T15:08:58.349289+00:00"
   },
