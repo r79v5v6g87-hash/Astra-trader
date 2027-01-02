@@ -32,13 +32,13 @@ class StructureTradePlanTests(unittest.TestCase):
         self.assertGreaterEqual(plan["stop_distance_atr"], 0.60)
         self.assertLessEqual(plan["stop_distance_atr"], 2.50)
 
-    def test_timeframe_alignment_uses_5m_trigger_and_15m_setup_only(self):
+    def test_timeframe_alignment_requires_higher_timeframe_support_without_opposition(self):
         self.assertTrue(timeframe_alignment_ok("BUY", "BUY", "BUY", "BUY", "WAIT"))
         self.assertTrue(timeframe_alignment_ok("SELL", "SELL", "SELL", "WAIT", "SELL"))
-        self.assertTrue(timeframe_alignment_ok("BUY", "BUY", "BUY", "WAIT", "WAIT"))
-        # 1h/4h opposition is handled by quality scoring, not this hard gate.
-        self.assertTrue(timeframe_alignment_ok("BUY", "BUY", "BUY", "SELL", "WAIT"))
-        self.assertTrue(timeframe_alignment_ok("BUY", "BUY", "BUY", "SELL", "SELL"))
+        self.assertFalse(timeframe_alignment_ok("BUY", "BUY", "BUY", "WAIT", "WAIT"))
+        # Higher-timeframe opposition is a hard veto.
+        self.assertFalse(timeframe_alignment_ok("BUY", "BUY", "BUY", "SELL", "WAIT"))
+        self.assertFalse(timeframe_alignment_ok("BUY", "BUY", "BUY", "SELL", "SELL"))
         self.assertFalse(timeframe_alignment_ok("BUY", "WAIT", "BUY", "BUY", "WAIT"))
         self.assertFalse(timeframe_alignment_ok("BUY", "SELL", "BUY", "BUY", "WAIT"))
         self.assertFalse(timeframe_alignment_ok("SELL", "SELL", "WAIT", "SELL", "SELL"))
