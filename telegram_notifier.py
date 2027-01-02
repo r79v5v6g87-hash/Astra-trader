@@ -137,6 +137,25 @@ def send_alpha_alert(item):
     return send_text("\n".join(lines))
 
 
+def send_alpha_outcome(event):
+    verdicts = {
+        "SUCCESS": "✅ موفق — قیمت حداقل ۵٪ بالا رفت",
+        "WRONG_DIRECTION": "❌ ناموفق — قیمت حداقل ۵٪ پایین رفت",
+        "NO_CLEAR_MOVE": "➖ حرکت واضح ۵٪ ثبت نشد",
+    }
+    lines = [
+        "<b>ASTRA — BINANCE ALPHA RESULT</b>",
+        "Token: {}".format(_safe(event.get("symbol"))),
+        "Name: {}".format(_safe(event.get("name"))),
+        "Review after: {}".format(_safe(event.get("horizon"))),
+        "Result: <b>{}</b>".format(verdicts.get(event.get("verdict"), _safe(event.get("verdict")))),
+        "Alert price: <code>{}</code>".format(_safe(event.get("alert_price"))),
+        "Checked price: <code>{}</code>".format(_safe(event.get("final_price"))),
+        "Change since alert: <b>{}%</b>".format(_safe(event.get("change_pct"))),
+        "<i>Measured from the alert price; watchlist result, not a trade recommendation.</i>",
+    ]
+    return send_text("\n".join(lines))
+
 def send_market_alert(item):
     lines = [
         "<b>ASTRA — PUMP / DUMP WATCH</b>",
