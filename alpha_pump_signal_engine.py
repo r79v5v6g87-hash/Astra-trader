@@ -6,6 +6,7 @@ orders; it emits manual-only setups after SMC/price-action confirmation.
 import json
 import os
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -312,11 +313,22 @@ def telegram_send(message):
         data=body,
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
-    with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT) as response:
-        result = json.loads(response.read().decode("utf-8"))
-    if not result.get("ok"):
-        raise RuntimeError("Telegram delivery failed: " + str(result))
-    return True
+    # Telegram is an alert channel, not a dependency of the market scan.
+    # Retry transient network/API failures, then let the scan finish normally.
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            if result.get("ok"):
+                return True
+            print("Telegram API rejected message:", result)
+            return False
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, ValueError) as error:
+            print(f"Telegram delivery attempt {attempt + 1}/3 failed: {error}")
+            if attempt < 2:
+                time.sleep(2 ** attempt)
+    print("Telegram unavailable after retries; continuing scan without alert delivery.")
+    return False
 
 
 def fmt(value):
@@ -584,8 +596,11 @@ def main():
             continue
         message = signal_message(item)
         print("\n" + message)
-        if telegram_send(message):
-            sent += 1
+        delivered = telegram_send(message)
+        if not delivered:
+            # Do not mark an undelivered alert as sent; the next scan can retry it.
+            continue
+        sent += 1
         state["sent_keys"].append(key)
         outcomes.append({
             "venue": item["venue"],
