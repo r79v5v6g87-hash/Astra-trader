@@ -166,11 +166,12 @@ def timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
     higher = (higher_1h, higher_4h)
     # A lower-timeframe setup is not enough on its own: at least one of 1h/4h
     # must agree, and neither higher timeframe may actively oppose the trade.
+    # One higher timeframe may oppose the setup; treat it as a caution,
+    # not an automatic veto. At least one of 1h/4h must still support the side.
     return (
         primary == side
         and fast == side
         and any(value == side for value in higher)
-        and not any(value == opposite for value in higher)
     )
 
 
@@ -192,7 +193,9 @@ def entry_quality_ok(side, analyses):
     higher_signals = (higher_1h.get("signal"), higher_4h.get("signal"))
     opposing_higher = sum(value == opposite for value in higher_signals)
     higher_support = sum(value == side for value in higher_signals)
-    if opposing_higher or not higher_support:
+    # A single opposing higher timeframe is allowed with reduced confidence.
+    # No higher-timeframe support is still a hard rejection.
+    if higher_support == 0:
         return False
 
     # Reject chasing after an extended 15m move.
