@@ -839,6 +839,7 @@
     "alert_price": 0.01771,
     "reported": [
       "1H",
+      "24H",
       "4H",
       "CONFIRMED"
     ],
@@ -853,6 +854,7 @@
     "alert_price": 0.000616,
     "reported": [
       "1H",
+      "24H",
       "4H",
       "CONFIRMED"
     ],
@@ -867,6 +869,7 @@
     "alert_price": 0.00384,
     "reported": [
       "1H",
+      "24H",
       "4H"
     ],
     "created_at": "2027-01-01T17:56:35.683019+00:00"
