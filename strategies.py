@@ -716,10 +716,10 @@ def analyze_market(df):
 
     signal = "WAIT"
 
-    if buy >= 8 and buy >= sell + 3:
+    if buy >= 7 and buy >= sell + 2:
         signal = "BUY"
 
-    elif sell >= 8 and sell >= buy + 3:
+    elif sell >= 7 and sell >= buy + 2:
         signal = "SELL"
 
     score = max(buy, sell)
