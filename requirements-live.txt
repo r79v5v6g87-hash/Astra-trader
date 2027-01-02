@@ -1,2 +1,2 @@
--r requirements.txt
+ccxt>=4.4,<5
 websockets>=12,<14
