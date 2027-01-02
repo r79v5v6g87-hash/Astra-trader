@@ -124,6 +124,132 @@ class FlowDetector:
         }
 
 
+
+OUTCOME_STATE_FILE = os.getenv("ASTRA_OUTCOME_STATE_FILE", "astra_live_outcomes.json")
+OUTCOME_CHECKPOINTS = (300, 900, 1800)
+OUTCOME_THRESHOLD_PCT = float(os.getenv("ASTRA_OUTCOME_THRESHOLD_PCT", "0.50"))
+
+
+class OutcomeTracker:
+    """Tracks every live alert and reports follow-through at 5/15/30 minutes."""
+
+    def __init__(self, path=OUTCOME_STATE_FILE):
+        self.path = path
+        self.pending = []
+        self.completed = []
+        self._load()
+
+    def _load(self):
+        try:
+            with open(self.path, "r", encoding="utf-8") as handle:
+                state = json.load(handle)
+            self.pending = state.get("pending", [])
+            self.completed = state.get("completed", [])[-500:]
+        except FileNotFoundError:
+            pass
+        except Exception:
+            log.exception("Could not load outcome state; starting with empty tracker")
+
+    def _save(self):
+        temporary = self.path + ".tmp"
+        try:
+            with open(temporary, "w", encoding="utf-8") as handle:
+                json.dump(
+                    {"pending": self.pending, "completed": self.completed[-500:]},
+                    handle, ensure_ascii=False,
+                )
+            os.replace(temporary, self.path)
+        except Exception:
+            log.exception("Could not persist outcome state")
+
+    def register(self, event):
+        record = {
+            "id": "%s:%s:%s" % (event["venue"], event["symbol"], int(event["timestamp"])),
+            "venue": event["venue"],
+            "symbol": event["symbol"],
+            "direction": event["event"],
+            "entry_price": event["price"],
+            "started_at": event["timestamp"],
+            "last_price": event["price"],
+            "max_favorable_pct": 0.0,
+            "max_adverse_pct": 0.0,
+            "reported": [],
+        }
+        self.pending.append(record)
+        self._save()
+        return record
+
+    def on_trade(self, venue, symbol, price, now=None):
+        now = now or time.time()
+        reports = []
+        remaining = []
+        for record in self.pending:
+            if record["venue"] != venue or record["symbol"] != symbol:
+                remaining.append(record)
+                continue
+            entry = float(record["entry_price"])
+            if entry <= 0 or price <= 0:
+                remaining.append(record)
+                continue
+            raw_move = (price / entry - 1.0) * 100.0
+            signed_move = raw_move if record["direction"] == "PUMP" else -raw_move
+            record["last_price"] = price
+            record["max_favorable_pct"] = max(record["max_favorable_pct"], signed_move)
+            record["max_adverse_pct"] = max(record["max_adverse_pct"], -signed_move)
+
+            age = now - float(record["started_at"])
+            for checkpoint in OUTCOME_CHECKPOINTS:
+                if age >= checkpoint and checkpoint not in record["reported"]:
+                    if signed_move >= OUTCOME_THRESHOLD_PCT:
+                        verdict = "CONTINUED"
+                    elif signed_move <= -OUTCOME_THRESHOLD_PCT:
+                        verdict = "REVERSED"
+                    else:
+                        verdict = "NO_CLEAR_FOLLOW_THROUGH"
+                    reports.append({
+                        "venue": venue,
+                        "symbol": symbol,
+                        "direction": record["direction"],
+                        "checkpoint_min": checkpoint // 60,
+                        "verdict": verdict,
+                        "change_pct": raw_move,
+                        "favorable_pct": record["max_favorable_pct"],
+                        "adverse_pct": record["max_adverse_pct"],
+                        "entry_price": entry,
+                        "last_price": price,
+                    })
+                    record["reported"].append(checkpoint)
+            if len(record["reported"]) == len(OUTCOME_CHECKPOINTS):
+                self.completed.append(record)
+            else:
+                remaining.append(record)
+        self.pending = remaining
+        if reports:
+            self._save()
+        return reports
+
+
+def format_outcome(report):
+    labels = {
+        "CONTINUED": "ادامه در جهت هشدار",
+        "REVERSED": "برگشت خلاف جهت هشدار",
+        "NO_CLEAR_FOLLOW_THROUGH": "حرکت واضح تأیید نشد",
+    }
+    return (
+        "ASTRA | LIVE EVENT RESULT\n"
+        "Market: %s (%s)\nDirection: %s\nAfter: %d minutes\n"
+        "Result: %s\nPrice change from alert: %+.2f%%\n"
+        "Max move in alert direction: %.2f%%\n"
+        "Max move against alert: %.2f%%\n"
+        "Entry: %.10g | Last: %.10g\n"
+        "Note: observed price outcome, not a trade P/L."
+    ) % (
+        report["symbol"], report["venue"], report["direction"],
+        report["checkpoint_min"], labels[report["verdict"]],
+        report["change_pct"], report["favorable_pct"],
+        report["adverse_pct"], report["entry_price"], report["last_price"],
+    )
+
 def send_telegram(message):
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
@@ -142,7 +268,11 @@ def send_telegram(message):
         return False
 
 
-async def publish(detector, venue, symbol, ts, price, notional, is_sell):
+async def publish(detector, tracker, venue, symbol, ts, price, notional, is_sell):
+    event_time = (ts / 1000.0) if ts else time.time()
+    reports = tracker.on_trade(venue, symbol, price, event_time)
+    for report in reports:
+        await asyncio.to_thread(send_telegram, format_outcome(report))
     event = detector.add_trade(venue, symbol, ts, price, notional, is_sell)
     if not event:
         return
@@ -161,6 +291,7 @@ async def publish(detector, venue, symbol, ts, price, notional, is_sell):
         event["buy_ratio"] * 100, event["sell_ratio"] * 100, event["score"],
     )
     log.warning("%s", message.replace("\n", " | "))
+    tracker.register(event)
     await asyncio.to_thread(send_telegram, message)
 
 
@@ -199,7 +330,7 @@ def discover_symbols():
     return found
 
 
-async def run_weex(symbols, detector):
+async def run_weex(symbols, detector, tracker):
     if not symbols:
         log.warning("WEEX symbol list empty")
         return
@@ -207,10 +338,10 @@ async def run_weex(symbols, detector):
     # WEEX documents a maximum of 100 channels per connection.
     for offset in range(0, len(params), 80):
         chunk = params[offset:offset + 80]
-        asyncio.create_task(weex_connection(chunk, detector))
+        asyncio.create_task(weex_connection(chunk, detector, tracker))
 
 
-async def weex_connection(channels, detector):
+async def weex_connection(channels, detector, tracker):
     delay = 2
     while True:
         try:
@@ -232,7 +363,7 @@ async def weex_connection(channels, detector):
                     symbol = str(data.get("s") or "")
                     for trade in data.get("d") or []:
                         await publish(
-                            detector, "WEEX", symbol, trade.get("T") or data.get("E"),
+                            detector, tracker, "WEEX", symbol, trade.get("T") or data.get("E"),
                             float(trade.get("p") or 0), float(trade.get("v") or 0),
                             bool(trade.get("m")),
                         )
@@ -244,7 +375,7 @@ async def weex_connection(channels, detector):
             delay = min(delay * 2, 60)
 
 
-async def run_binance(symbols, detector):
+async def run_binance(symbols, detector, tracker):
     if not symbols:
         log.warning("Binance symbol list empty; WEEX watcher remains active")
         return
@@ -266,7 +397,7 @@ async def run_binance(symbols, detector):
                         continue
                     # Binance m=true means buyer was maker: taker was selling.
                     await publish(
-                        detector, "BINANCE", str(data.get("s") or ""),
+                        detector, tracker, "BINANCE", str(data.get("s") or ""),
                         data.get("T") or data.get("E"),
                         float(data.get("p") or 0),
                         float(data.get("p") or 0) * float(data.get("q") or 0),
@@ -282,10 +413,11 @@ async def run_binance(symbols, detector):
 
 async def main():
     detector = FlowDetector()
+    tracker = OutcomeTracker()
     universes = await asyncio.to_thread(discover_symbols)
     tasks = [
-        asyncio.create_task(run_weex(universes["WEEX"], detector)),
-        asyncio.create_task(run_binance(universes["BINANCE"], detector)),
+        asyncio.create_task(run_weex(universes["WEEX"], detector, tracker)),
+        asyncio.create_task(run_binance(universes["BINANCE"], detector, tracker)),
     ]
     log.info("Astra live-flow worker started; alerts only, no order endpoints.")
     await asyncio.gather(*tasks)
