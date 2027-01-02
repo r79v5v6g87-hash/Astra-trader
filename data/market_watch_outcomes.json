@@ -1046,7 +1046,9 @@
     "score": 6,
     "alert_timestamp_ms": 1798856100000,
     "alert_price": 0.0974,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-02T02:39:35.633174+00:00"
   },
   "ZAMA/USDT:USDT:DOWN:1798862400000": {
@@ -1056,7 +1058,9 @@
     "score": 5,
     "alert_timestamp_ms": 1798862400000,
     "alert_price": 0.03571,
-    "reported": [],
+    "reported": [
+      "CONFIRMED"
+    ],
     "created_at": "2027-01-02T04:20:20.480824+00:00"
   },
   "UMA/USDT:USDT:DOWN:1798862400000": {
