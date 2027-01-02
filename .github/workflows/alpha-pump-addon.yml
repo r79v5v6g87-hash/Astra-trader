@@ -46,7 +46,7 @@ jobs:
           ASTRA_EVENT_VOLUME_SPIKE: "1.8"
           ASTRA_EVENT_WATCH_CHANGE_PCT: "1.0"
           ASTRA_EVENT_WATCH_VOLUME_SPIKE: "1.2"
-          # Multi-timeframe Pump/Dump and standalone Binance Alpha alerts are independent of trade approval.
+          # 1m/3m early anomaly detection + 5m/15m/1h/4h/24h confirmation; alerts remain independent of trade approval.
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -u alpha_pump_signal_engine.py
