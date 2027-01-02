@@ -1,401 +1,5 @@
 {
-  "active": {
-    "KGEN/USDT:USDT:BUY:1798889400000": {
-      "symbol": "KGEN/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "15m",
-      "entry": 0.06932,
-      "stop_loss": 0.06884732142857143,
-      "tp1": 0.07031,
-      "tp2": 0.07186,
-      "tp3": 0.07291,
-      "tp4": 0.07344,
-      "risk_reward_tp1": 2.09,
-      "score": 19,
-      "higher_timeframe_votes": 1,
-      "quality_rank": {
-        "4h_confirmation": 0,
-        "1h_confirmation": 1,
-        "directional_score": 19,
-        "tp1_rr": 2.09
-      },
-      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
-      "timeframe_context": {
-        "5m": "BUY",
-        "15m": "BUY",
-        "1h": "BUY",
-        "4h": "WAIT"
-      },
-      "votes": {
-        "buy": 3,
-        "sell": 0
-      },
-      "reasons": [
-        "5m: Price is below EMA200 (context only)",
-        "5m: Bullish Break of Structure",
-        "5m: Bullish engulfing price action",
-        "5m: Bullish momentum breakout price action",
-        "5m: Bullish displacement",
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bullish Break of Structure",
-        "15m: Bullish Change of Character",
-        "15m: Bullish engulfing price action",
-        "1h: Price is above EMA200 (context only)",
-        "1h: Bullish engulfing price action",
-        "1h: Bullish momentum breakout price action"
-      ],
-      "warnings": [],
-      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
-      "stop_distance_atr": 0.828,
-      "atr": 0.0005707142857142815,
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798889400000",
-      "signal_candle_ms": 1798890299999,
-      "created_at": "2027-01-02T11:59:23.148400+00:00",
-      "id": "KGEN/USDT:USDT:BUY:1798889400000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    },
-    "SQQQ/USDT:USDT:SELL:1798889400000": {
-      "symbol": "SQQQ/USDT:USDT",
-      "side": "SELL",
-      "entry_timeframe": "15m",
-      "entry": 43.7,
-      "stop_loss": 43.96339285714286,
-      "tp1": 42.64333333333334,
-      "tp2": 41.56666666666666,
-      "tp3": 41.43666666666667,
-      "tp4": 41.34,
-      "risk_reward_tp1": 4.01,
-      "score": 13,
-      "higher_timeframe_votes": 0,
-      "quality_rank": {
-        "4h_confirmation": 0,
-        "1h_confirmation": 0,
-        "directional_score": 13,
-        "tp1_rr": 4.01
-      },
-      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
-      "timeframe_context": {
-        "5m": "SELL",
-        "15m": "SELL",
-        "1h": "WAIT",
-        "4h": "WAIT"
-      },
-      "votes": {
-        "buy": 0,
-        "sell": 2
-      },
-      "reasons": [
-        "5m: Price is above EMA200 (context only)",
-        "5m: Bearish Break of Structure",
-        "5m: Bearish Fair Value Gap",
-        "5m: Bearish engulfing price action",
-        "5m: Bearish inside-bar breakout price action",
-        "15m: Price is above EMA200 (context only)",
-        "15m: Bearish equal-high liquidity sweep",
-        "15m: Bearish Fair Value Gap",
-        "15m: Bearish engulfing price action"
-      ],
-      "warnings": [
-        "1h/4h are neutral; direction comes from 15m structure and 5m trigger",
-        "1h: RSI is overbought; avoid chasing",
-        "4h: RSI is overbought; avoid chasing"
-      ],
-      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
-      "stop_distance_atr": 1.972,
-      "atr": 0.1335714285714284,
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798889400000",
-      "signal_candle_ms": 1798890299999,
-      "created_at": "2027-01-02T11:59:23.844907+00:00",
-      "id": "SQQQ/USDT:USDT:SELL:1798889400000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    },
-    "AVGO/USDT:USDT:BUY:1798889400000": {
-      "symbol": "AVGO/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "15m",
-      "entry": 379.02,
-      "stop_loss": 378.05049,
-      "tp1": 384.07500000000005,
-      "tp2": 387.2,
-      "tp3": 388.24666666666667,
-      "tp4": null,
-      "risk_reward_tp1": 5.21,
-      "score": 10,
-      "higher_timeframe_votes": 0,
-      "quality_rank": {
-        "4h_confirmation": 0,
-        "1h_confirmation": 0,
-        "directional_score": 10,
-        "tp1_rr": 5.21
-      },
-      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
-      "timeframe_context": {
-        "5m": "BUY",
-        "15m": "BUY",
-        "1h": "WAIT",
-        "4h": "WAIT"
-      },
-      "votes": {
-        "buy": 2,
-        "sell": 0
-      },
-      "reasons": [
-        "5m: Price is below EMA200 (context only)",
-        "5m: Bullish rejection candle",
-        "5m: Bullish inside-bar breakout price action",
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bullish equal-low liquidity sweep",
-        "15m: Bullish engulfing price action",
-        "15m: Bullish rejection candle"
-      ],
-      "warnings": [
-        "1h/4h are neutral; direction comes from 15m structure and 5m trigger",
-        "1h: RSI is oversold; avoid chasing",
-        "4h: insufficient closed candles"
-      ],
-      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
-      "stop_distance_atr": 1.793,
-      "atr": 0.5407142857142853,
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798889400000",
-      "signal_candle_ms": 1798890299999,
-      "created_at": "2027-01-02T11:59:24.345428+00:00",
-      "id": "AVGO/USDT:USDT:BUY:1798889400000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    },
-    "XVS/USDT:USDT:BUY:1798891200000": {
-      "symbol": "XVS/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "15m",
-      "entry": 2.105,
-      "stop_loss": 2.0905714285714287,
-      "tp1": 2.138,
-      "tp2": 2.178,
-      "tp3": null,
-      "tp4": null,
-      "risk_reward_tp1": 2.29,
-      "score": 14,
-      "higher_timeframe_votes": 0,
-      "quality_rank": {
-        "4h_confirmation": 0,
-        "1h_confirmation": 0,
-        "directional_score": 14,
-        "tp1_rr": 2.29
-      },
-      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
-      "timeframe_context": {
-        "5m": "BUY",
-        "15m": "BUY",
-        "1h": "SELL",
-        "4h": "WAIT"
-      },
-      "votes": {
-        "buy": 2,
-        "sell": 1
-      },
-      "reasons": [
-        "5m: Volume expansion confirms the candle",
-        "5m: Price is below EMA200 (context only)",
-        "5m: Bullish equal-low liquidity sweep",
-        "5m: Bullish momentum breakout price action",
-        "5m: Bullish displacement",
-        "15m: Volume expansion confirms the candle",
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bullish equal-low liquidity sweep",
-        "15m: Bullish engulfing price action",
-        "15m: Bullish momentum breakout price action",
-        "15m: Bullish inside-bar breakout price action"
-      ],
-      "warnings": [
-        "One higher timeframe opposes the setup; confidence is reduced",
-        "1h: RSI is oversold; avoid chasing"
-      ],
-      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
-      "stop_distance_atr": 0.815,
-      "atr": 0.01771428571428573,
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798891200000",
-      "signal_candle_ms": 1798892099999,
-      "created_at": "2027-01-02T12:22:07.244575+00:00",
-      "id": "XVS/USDT:USDT:BUY:1798891200000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    },
-    "1000SHIB/USDT:USDT:BUY:1798891200000": {
-      "symbol": "1000SHIB/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "15m",
-      "entry": 0.002907,
-      "stop_loss": 0.0028929642857142856,
-      "tp1": 0.002973,
-      "tp2": 0.002987,
-      "tp3": 0.003027,
-      "tp4": null,
-      "risk_reward_tp1": 4.7,
-      "score": 12,
-      "higher_timeframe_votes": 0,
-      "quality_rank": {
-        "4h_confirmation": 0,
-        "1h_confirmation": 0,
-        "directional_score": 12,
-        "tp1_rr": 4.7
-      },
-      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
-      "timeframe_context": {
-        "5m": "BUY",
-        "15m": "BUY",
-        "1h": "WAIT",
-        "4h": "WAIT"
-      },
-      "votes": {
-        "buy": 2,
-        "sell": 0
-      },
-      "reasons": [
-        "5m: Price is below EMA200 (context only)",
-        "5m: Bullish equal-low liquidity sweep",
-        "5m: Bullish inside-bar breakout price action",
-        "15m: Volume expansion confirms the candle",
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bullish Fair Value Gap",
-        "15m: Bullish Order Block",
-        "15m: Bullish engulfing price action",
-        "15m: Bullish rejection candle"
-      ],
-      "warnings": [
-        "1h/4h are neutral; direction comes from 15m structure and 5m trigger"
-      ],
-      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
-      "stop_distance_atr": 1.724,
-      "atr": 8.142857142857108e-06,
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798891200000",
-      "signal_candle_ms": 1798892099999,
-      "created_at": "2027-01-02T12:22:07.800860+00:00",
-      "id": "1000SHIB/USDT:USDT:BUY:1798891200000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    },
-    "BITO/USDT:USDT:BUY:1798891200000": {
-      "symbol": "BITO/USDT:USDT",
-      "side": "BUY",
-      "entry_timeframe": "15m",
-      "entry": 12.47,
-      "stop_loss": 12.443764999999999,
-      "tp1": 12.994,
-      "tp2": 13.039999999999997,
-      "tp3": null,
-      "tp4": null,
-      "risk_reward_tp1": 19.97,
-      "score": 11,
-      "higher_timeframe_votes": 0,
-      "quality_rank": {
-        "4h_confirmation": 0,
-        "1h_confirmation": 0,
-        "directional_score": 11,
-        "tp1_rr": 19.97
-      },
-      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
-      "timeframe_context": {
-        "5m": "BUY",
-        "15m": "BUY",
-        "1h": "WAIT",
-        "4h": "WAIT"
-      },
-      "votes": {
-        "buy": 2,
-        "sell": 0
-      },
-      "reasons": [
-        "5m: Price is below EMA200 (context only)",
-        "5m: Bullish Break of Structure",
-        "5m: Bullish Fair Value Gap",
-        "5m: Bullish inside-bar breakout price action",
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bullish equal-low liquidity sweep",
-        "15m: Bullish Fair Value Gap",
-        "15m: Bullish inside-bar breakout price action"
-      ],
-      "warnings": [
-        "1h/4h are neutral; direction comes from 15m structure and 5m trigger"
-      ],
-      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
-      "stop_distance_atr": 1.08,
-      "atr": 0.02428571428571478,
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798891200000",
-      "signal_candle_ms": 1798892099999,
-      "created_at": "2027-01-02T12:22:08.326900+00:00",
-      "id": "BITO/USDT:USDT:BUY:1798891200000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    },
-    "TAO/USDT:USDT:SELL:1798891200000": {
-      "symbol": "TAO/USDT:USDT",
-      "side": "SELL",
-      "entry_timeframe": "15m",
-      "entry": 145.13,
-      "stop_loss": 146.18410714285713,
-      "tp1": 142.79,
-      "tp2": 142.5,
-      "tp3": null,
-      "tp4": null,
-      "risk_reward_tp1": 2.22,
-      "score": 10,
-      "higher_timeframe_votes": 0,
-      "quality_rank": {
-        "4h_confirmation": 0,
-        "1h_confirmation": 0,
-        "directional_score": 10,
-        "tp1_rr": 2.22
-      },
-      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
-      "timeframe_context": {
-        "5m": "SELL",
-        "15m": "SELL",
-        "1h": "WAIT",
-        "4h": "WAIT"
-      },
-      "votes": {
-        "buy": 0,
-        "sell": 2
-      },
-      "reasons": [
-        "5m: Price is below EMA200 (context only)",
-        "5m: Bearish equal-high liquidity sweep",
-        "5m: Bearish rejection candle",
-        "15m: Price is below EMA200 (context only)",
-        "15m: Bearish equal-high liquidity sweep",
-        "15m: Bearish engulfing price action",
-        "15m: Bearish momentum breakout price action"
-      ],
-      "warnings": [
-        "1h/4h are neutral; direction comes from 15m structure and 5m trigger"
-      ],
-      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
-      "stop_distance_atr": 1.291,
-      "atr": 0.816428571428572,
-      "target_basis": "confirmed_recent_swing_levels",
-      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
-      "signal_candle": "1798891200000",
-      "signal_candle_ms": 1798892099999,
-      "created_at": "2027-01-02T12:22:08.939672+00:00",
-      "id": "TAO/USDT:USDT:SELL:1798891200000",
-      "status": "ACTIVE",
-      "reached_targets": []
-    }
-  },
+  "active": {},
   "closed": [
     {
       "symbol": "WLD/USDT:USDT",
@@ -3356,6 +2960,425 @@
       "last_target_price": 36.459,
       "closed_at": "2027-01-01T13:56:14.330490+00:00",
       "outcome": "ALL_TARGETS_HIT"
+    },
+    {
+      "symbol": "1000SHIB/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 0.002907,
+      "stop_loss": 0.0028929642857142856,
+      "tp1": 0.002973,
+      "tp2": 0.002987,
+      "tp3": 0.003027,
+      "tp4": null,
+      "risk_reward_tp1": 4.7,
+      "score": 12,
+      "higher_timeframe_votes": 0,
+      "quality_rank": {
+        "4h_confirmation": 0,
+        "1h_confirmation": 0,
+        "directional_score": 12,
+        "tp1_rr": 4.7
+      },
+      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
+      "timeframe_context": {
+        "5m": "BUY",
+        "15m": "BUY",
+        "1h": "WAIT",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 2,
+        "sell": 0
+      },
+      "reasons": [
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bullish equal-low liquidity sweep",
+        "5m: Bullish inside-bar breakout price action",
+        "15m: Volume expansion confirms the candle",
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bullish Fair Value Gap",
+        "15m: Bullish Order Block",
+        "15m: Bullish engulfing price action",
+        "15m: Bullish rejection candle"
+      ],
+      "warnings": [
+        "1h/4h are neutral; direction comes from 15m structure and 5m trigger"
+      ],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 1.724,
+      "atr": 8.142857142857108e-06,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798891200000",
+      "signal_candle_ms": 1798892099999,
+      "created_at": "2027-01-02T12:22:07.800860+00:00",
+      "id": "1000SHIB/USDT:USDT:BUY:1798891200000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 0.0028929642857142856,
+      "closed_at": "2027-01-02T14:32:47.812386+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "AVGO/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 379.02,
+      "stop_loss": 378.05049,
+      "tp1": 384.07500000000005,
+      "tp2": 387.2,
+      "tp3": 388.24666666666667,
+      "tp4": null,
+      "risk_reward_tp1": 5.21,
+      "score": 10,
+      "higher_timeframe_votes": 0,
+      "quality_rank": {
+        "4h_confirmation": 0,
+        "1h_confirmation": 0,
+        "directional_score": 10,
+        "tp1_rr": 5.21
+      },
+      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
+      "timeframe_context": {
+        "5m": "BUY",
+        "15m": "BUY",
+        "1h": "WAIT",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 2,
+        "sell": 0
+      },
+      "reasons": [
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bullish rejection candle",
+        "5m: Bullish inside-bar breakout price action",
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bullish equal-low liquidity sweep",
+        "15m: Bullish engulfing price action",
+        "15m: Bullish rejection candle"
+      ],
+      "warnings": [
+        "1h/4h are neutral; direction comes from 15m structure and 5m trigger",
+        "1h: RSI is oversold; avoid chasing",
+        "4h: insufficient closed candles"
+      ],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 1.793,
+      "atr": 0.5407142857142853,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798889400000",
+      "signal_candle_ms": 1798890299999,
+      "created_at": "2027-01-02T11:59:24.345428+00:00",
+      "id": "AVGO/USDT:USDT:BUY:1798889400000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 378.05049,
+      "closed_at": "2027-01-02T14:33:15.946229+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "BITO/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 12.47,
+      "stop_loss": 12.443764999999999,
+      "tp1": 12.994,
+      "tp2": 13.039999999999997,
+      "tp3": null,
+      "tp4": null,
+      "risk_reward_tp1": 19.97,
+      "score": 11,
+      "higher_timeframe_votes": 0,
+      "quality_rank": {
+        "4h_confirmation": 0,
+        "1h_confirmation": 0,
+        "directional_score": 11,
+        "tp1_rr": 19.97
+      },
+      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
+      "timeframe_context": {
+        "5m": "BUY",
+        "15m": "BUY",
+        "1h": "WAIT",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 2,
+        "sell": 0
+      },
+      "reasons": [
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bullish Break of Structure",
+        "5m: Bullish Fair Value Gap",
+        "5m: Bullish inside-bar breakout price action",
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bullish equal-low liquidity sweep",
+        "15m: Bullish Fair Value Gap",
+        "15m: Bullish inside-bar breakout price action"
+      ],
+      "warnings": [
+        "1h/4h are neutral; direction comes from 15m structure and 5m trigger"
+      ],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 1.08,
+      "atr": 0.02428571428571478,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798891200000",
+      "signal_candle_ms": 1798892099999,
+      "created_at": "2027-01-02T12:22:08.326900+00:00",
+      "id": "BITO/USDT:USDT:BUY:1798891200000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 12.443764999999999,
+      "closed_at": "2027-01-02T14:33:32.160091+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "KGEN/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 0.06932,
+      "stop_loss": 0.06884732142857143,
+      "tp1": 0.07031,
+      "tp2": 0.07186,
+      "tp3": 0.07291,
+      "tp4": 0.07344,
+      "risk_reward_tp1": 2.09,
+      "score": 19,
+      "higher_timeframe_votes": 1,
+      "quality_rank": {
+        "4h_confirmation": 0,
+        "1h_confirmation": 1,
+        "directional_score": 19,
+        "tp1_rr": 2.09
+      },
+      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
+      "timeframe_context": {
+        "5m": "BUY",
+        "15m": "BUY",
+        "1h": "BUY",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 3,
+        "sell": 0
+      },
+      "reasons": [
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bullish Break of Structure",
+        "5m: Bullish engulfing price action",
+        "5m: Bullish momentum breakout price action",
+        "5m: Bullish displacement",
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bullish Break of Structure",
+        "15m: Bullish Change of Character",
+        "15m: Bullish engulfing price action",
+        "1h: Price is above EMA200 (context only)",
+        "1h: Bullish engulfing price action",
+        "1h: Bullish momentum breakout price action"
+      ],
+      "warnings": [],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 0.828,
+      "atr": 0.0005707142857142815,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798889400000",
+      "signal_candle_ms": 1798890299999,
+      "created_at": "2027-01-02T11:59:23.148400+00:00",
+      "id": "KGEN/USDT:USDT:BUY:1798889400000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 0.06884732142857143,
+      "closed_at": "2027-01-02T14:35:16.263215+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "SQQQ/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "15m",
+      "entry": 43.7,
+      "stop_loss": 43.96339285714286,
+      "tp1": 42.64333333333334,
+      "tp2": 41.56666666666666,
+      "tp3": 41.43666666666667,
+      "tp4": 41.34,
+      "risk_reward_tp1": 4.01,
+      "score": 13,
+      "higher_timeframe_votes": 0,
+      "quality_rank": {
+        "4h_confirmation": 0,
+        "1h_confirmation": 0,
+        "directional_score": 13,
+        "tp1_rr": 4.01
+      },
+      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
+      "timeframe_context": {
+        "5m": "SELL",
+        "15m": "SELL",
+        "1h": "WAIT",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 0,
+        "sell": 2
+      },
+      "reasons": [
+        "5m: Price is above EMA200 (context only)",
+        "5m: Bearish Break of Structure",
+        "5m: Bearish Fair Value Gap",
+        "5m: Bearish engulfing price action",
+        "5m: Bearish inside-bar breakout price action",
+        "15m: Price is above EMA200 (context only)",
+        "15m: Bearish equal-high liquidity sweep",
+        "15m: Bearish Fair Value Gap",
+        "15m: Bearish engulfing price action"
+      ],
+      "warnings": [
+        "1h/4h are neutral; direction comes from 15m structure and 5m trigger",
+        "1h: RSI is overbought; avoid chasing",
+        "4h: RSI is overbought; avoid chasing"
+      ],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 1.972,
+      "atr": 0.1335714285714284,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798889400000",
+      "signal_candle_ms": 1798890299999,
+      "created_at": "2027-01-02T11:59:23.844907+00:00",
+      "id": "SQQQ/USDT:USDT:SELL:1798889400000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 43.96339285714286,
+      "closed_at": "2027-01-02T14:37:22.254951+00:00",
+      "outcome": "STOP_FIRST"
+    },
+    {
+      "symbol": "TAO/USDT:USDT",
+      "side": "SELL",
+      "entry_timeframe": "15m",
+      "entry": 145.13,
+      "stop_loss": 146.18410714285713,
+      "tp1": 142.79,
+      "tp2": 142.5,
+      "tp3": null,
+      "tp4": null,
+      "risk_reward_tp1": 2.22,
+      "score": 10,
+      "higher_timeframe_votes": 0,
+      "quality_rank": {
+        "4h_confirmation": 0,
+        "1h_confirmation": 0,
+        "directional_score": 10,
+        "tp1_rr": 2.22
+      },
+      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
+      "timeframe_context": {
+        "5m": "SELL",
+        "15m": "SELL",
+        "1h": "WAIT",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 0,
+        "sell": 2
+      },
+      "reasons": [
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bearish equal-high liquidity sweep",
+        "5m: Bearish rejection candle",
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bearish equal-high liquidity sweep",
+        "15m: Bearish engulfing price action",
+        "15m: Bearish momentum breakout price action"
+      ],
+      "warnings": [
+        "1h/4h are neutral; direction comes from 15m structure and 5m trigger"
+      ],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 1.291,
+      "atr": 0.816428571428572,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798891200000",
+      "signal_candle_ms": 1798892099999,
+      "created_at": "2027-01-02T12:22:08.939672+00:00",
+      "id": "TAO/USDT:USDT:SELL:1798891200000",
+      "status": "TARGETS_COMPLETE",
+      "reached_targets": [
+        1,
+        2
+      ],
+      "last_target_price": 142.5,
+      "closed_at": "2027-01-02T14:37:38.458071+00:00",
+      "outcome": "ALL_TARGETS_HIT"
+    },
+    {
+      "symbol": "XVS/USDT:USDT",
+      "side": "BUY",
+      "entry_timeframe": "15m",
+      "entry": 2.105,
+      "stop_loss": 2.0905714285714287,
+      "tp1": 2.138,
+      "tp2": 2.178,
+      "tp3": null,
+      "tp4": null,
+      "risk_reward_tp1": 2.29,
+      "score": 14,
+      "higher_timeframe_votes": 0,
+      "quality_rank": {
+        "4h_confirmation": 0,
+        "1h_confirmation": 0,
+        "directional_score": 14,
+        "tp1_rr": 2.29
+      },
+      "confidence_label": "PREMIUM_SMC_PRICE_ACTION_MULTI_TF",
+      "timeframe_context": {
+        "5m": "BUY",
+        "15m": "BUY",
+        "1h": "SELL",
+        "4h": "WAIT"
+      },
+      "votes": {
+        "buy": 2,
+        "sell": 1
+      },
+      "reasons": [
+        "5m: Volume expansion confirms the candle",
+        "5m: Price is below EMA200 (context only)",
+        "5m: Bullish equal-low liquidity sweep",
+        "5m: Bullish momentum breakout price action",
+        "5m: Bullish displacement",
+        "15m: Volume expansion confirms the candle",
+        "15m: Price is below EMA200 (context only)",
+        "15m: Bullish equal-low liquidity sweep",
+        "15m: Bullish engulfing price action",
+        "15m: Bullish momentum breakout price action",
+        "15m: Bullish inside-bar breakout price action"
+      ],
+      "warnings": [
+        "One higher timeframe opposes the setup; confidence is reduced",
+        "1h: RSI is oversold; avoid chasing"
+      ],
+      "stop_basis": "confirmed_recent_swing_plus_true_range_buffer",
+      "stop_distance_atr": 0.815,
+      "atr": 0.01771428571428573,
+      "target_basis": "confirmed_recent_swing_levels",
+      "target_note": "Only confirmed swing/liquidity targets with minimum configured R:R are published; at least two targets are required.",
+      "signal_candle": "1798891200000",
+      "signal_candle_ms": 1798892099999,
+      "created_at": "2027-01-02T12:22:07.244575+00:00",
+      "id": "XVS/USDT:USDT:BUY:1798891200000",
+      "status": "STOPPED",
+      "reached_targets": [],
+      "exit_price": 2.0905714285714287,
+      "closed_at": "2027-01-02T14:38:19.610465+00:00",
+      "outcome": "STOP_FIRST"
     }
   ],
   "pending_notifications": {}
