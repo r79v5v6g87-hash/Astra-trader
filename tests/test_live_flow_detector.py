@@ -10,7 +10,7 @@ class FlowDetectorTests(unittest.TestCase):
         for minute in range(13):
             for j in range(8):
                 ts = start + minute * 60_000 + j * 1000
-                detector.add_trade("TEST", "ABCUSDT", ts, 100, 1000, False)
+                detector.add_trade("TEST", "ABCUSDT", ts, 100, 3000, False)
         result = None
         for j in range(10):
             ts = start + 13 * 60_000 + j * 5000
