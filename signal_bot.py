@@ -13,11 +13,12 @@ from signal_journal import (
     record_signal, update_outcomes, summary,
 )
 from intelligence_scanner import scan_alpha, load_verified_events
+from alpha_watch_journal import record_alpha_alert, evaluate_alpha
 from market_watch import analyze_market_watch
 from market_watch_journal import record_watch, evaluate_watches
 from telegram_notifier import (
     send_signal, send_signal_update, send_alpha_alert, send_market_alert,
-    send_text, send_market_brief, send_listing_alert, send_market_outcome,
+    send_text, send_market_brief, send_listing_alert, send_market_outcome, send_alpha_outcome,
 )
 from news_scanner import market_brief
 from listing_scanner import fetch_listing_announcements, is_recent_listing
@@ -505,6 +506,11 @@ def main():
             alerted=saved if isinstance(saved,dict) else {}
         except (OSError,ValueError): alerted={}
         for item in alpha[:15]: print(json.dumps(item,ensure_ascii=False))
+        # Evaluate only prices observed after each original alert.
+        alpha_outcomes=evaluate_alpha(alpha)
+        for outcome in alpha_outcomes:
+            print("ALPHA OUTCOME: "+json.dumps(outcome,ensure_ascii=False))
+            send_alpha_outcome(outcome)
         now=time.time(); cooldown_seconds=24*60*60
         max_alpha_alerts=int(os.getenv("ASTRA_MAX_ALPHA_ALERTS_PER_SCAN","5"))
         new_alerts=[]
@@ -518,6 +524,7 @@ def main():
             key=token_key+":ALPHA_WATCH"; last_sent=float(alerted.get(key,0) or 0)
             if now-last_sent < cooldown_seconds: continue
             if send_alpha_alert(item):
+                record_alpha_alert(item, now=now)
                 alerted[key]=now; new_alerts.append(key)
                 if len(new_alerts) >= max_alpha_alerts: break
         alerted={key:stamp for key,stamp in alerted.items()
