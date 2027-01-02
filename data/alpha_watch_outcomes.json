@@ -70,5 +70,13 @@
     "alert_price": 0.014727467858764519,
     "alert_timestamp": 1798890282.184508,
     "reported": []
+  },
+  "271E9E2CE70E1FAC1F38831C2E80FEB7": {
+    "token_id": "271E9E2CE70E1FAC1F38831C2E80FEB7",
+    "symbol": "ON",
+    "name": "Orochi Network",
+    "alert_price": 0.08126505774155632,
+    "alert_timestamp": 1798891165.0504982,
+    "reported": []
   }
 }
