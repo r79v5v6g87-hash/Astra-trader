@@ -23,6 +23,7 @@ STATE_FILE = os.path.join(STATE_DIR, "alpha_pump_state.json")
 JOURNAL_FILE = os.path.join(STATE_DIR, "alpha_pump_journal.jsonl")
 OUTCOME_FILE = os.path.join(STATE_DIR, "alpha_pump_outcomes.json")
 MAX_ALPHA_TOKENS = int(os.getenv("ASTRA_ALPHA_MAX_TOKENS", "500"))
+MAX_MARKET_SYMBOLS = int(os.getenv("ASTRA_ALPHA_MAX_MARKET_SYMBOLS", "300"))
 MAX_CANDIDATES = int(os.getenv("ASTRA_ALPHA_MAX_CANDIDATES", "80"))
 MAX_ALERTS = int(os.getenv("ASTRA_ALPHA_MAX_ALERTS", "8"))
 PUMP_CHANGE_PCT = float(os.getenv("ASTRA_PUMP_CHANGE_PCT", "3.0"))
@@ -309,35 +310,60 @@ def main():
     print(f"Binance Alpha tokens loaded: {len(alpha_tokens)}")
     print(f"WEEX USDT perpetual base assets mapped: {len(symbol_map)}")
 
-    candidates = []
-    for base, token in alpha_tokens.items():
+    # Pump/Dump is scanned independently across liquid WEEX contracts.
+    # Alpha membership is an additional discovery source, not a prerequisite.
+    all_tickers = exchange.fetch_tickers()
+    market_rows = []
+    for base, symbols in symbol_map.items():
+        for symbol in symbols:
+            ticker = all_tickers.get(symbol) or {}
+            quote_volume = safe_float(ticker.get("quoteVolume"))
+            if quote_volume <= 0:
+                quote_volume = safe_float(ticker.get("baseVolume")) * safe_float(ticker.get("last"))
+            if quote_volume > 0:
+                market_rows.append((symbol, base, ticker, quote_volume))
+    market_rows.sort(key=lambda row: row[3], reverse=True)
+    selected_rows = market_rows[:MAX_MARKET_SYMBOLS]
+    # Ensure Alpha assets are not excluded just because they are below the
+    # general market-volume cutoff.
+    selected_symbols = {row[0] for row in selected_rows}
+    for base in alpha_tokens:
         for symbol in symbol_map.get(base, []):
-            try:
-                ticker = exchange.fetch_ticker(symbol)
+            if symbol not in selected_symbols:
+                ticker = all_tickers.get(symbol) or {}
                 quote_volume = safe_float(ticker.get("quoteVolume"))
                 if quote_volume <= 0:
                     quote_volume = safe_float(ticker.get("baseVolume")) * safe_float(ticker.get("last"))
-                if quote_volume <= 0:
-                    continue
-                event = detect_market_event(exchange, symbol)
-                pct = safe_float(ticker.get("percentage"))
-                event_active = bool(event and event.get("event"))
-                alpha_active = (
-                    abs(pct) >= ALPHA_MIN_CHANGE_PCT
-                    and event and event["volume_ratio"] >= ALPHA_MIN_VOLUME_SPIKE
-                )
-                if not event_active and not alpha_active:
-                    continue
-                candidates.append({
-                    "base": base,
-                    "symbol": symbol,
-                    "token": token,
-                    "event": event,
-                    "ticker": ticker,
-                    "volume": quote_volume,
-                })
-            except Exception as error:
-                print("Candidate data error", symbol, error)
+                if quote_volume > 0:
+                    selected_rows.append((symbol, base, ticker, quote_volume))
+                    selected_symbols.add(symbol)
+
+    candidates = []
+    for symbol, base, ticker, quote_volume in selected_rows:
+        try:
+            alpha_member = base in alpha_tokens
+            event = detect_market_event(exchange, symbol)
+            pct = safe_float(ticker.get("percentage"))
+            event_active = bool(event and event.get("event"))
+            alpha_active = (
+                alpha_member
+                and abs(pct) >= ALPHA_MIN_CHANGE_PCT
+                and event
+                and event["volume_ratio"] >= ALPHA_MIN_VOLUME_SPIKE
+            )
+            if not event_active and not alpha_active:
+                continue
+            candidates.append({
+                "base": base,
+                "symbol": symbol,
+                "token": alpha_tokens.get(base),
+                "alpha_member": alpha_member,
+                "event": event,
+                "ticker": ticker,
+                "volume": quote_volume,
+            })
+        except Exception as error:
+            print("Candidate data error", symbol, error)
 
     candidates.sort(key=lambda row: (
         bool(row["event"] and row["event"].get("event")),
@@ -352,7 +378,7 @@ def main():
         print(f'[{index}/{len(candidates)}] Deep analysis: {symbol}')
         try:
             result = analyze_all_timeframes(exchange, symbol)
-            setup = score_setup(result, candidate["event"], True)
+            setup = score_setup(result, candidate["event"], candidate["alpha_member"])
             if not setup or setup["rating"] < MIN_RATING:
                 continue
             item = {
