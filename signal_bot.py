@@ -46,7 +46,18 @@ def get_universe(exchange):
         except (TypeError,ValueError): volume=0
         if volume>=MIN_QUOTE_VOLUME: rows.append((symbol,volume))
     rows.sort(key=lambda row:row[1],reverse=True)
-    return [symbol for symbol,_ in rows[:MAX_SYMBOLS]]
+    selected=[symbol for symbol,_ in rows[:MAX_SYMBOLS]]
+    # BTC is the market-wide reference and must remain monitored even if
+    # its ticker is temporarily absent or its volume filter changes.
+    btc_symbols=[
+        symbol for symbol,market in markets.items()
+        if market.get("active") and market.get("swap") and market.get("linear")
+        and market.get("settle")==QUOTE and market.get("base")=="BTC"
+    ]
+    for btc_symbol in btc_symbols:
+        if btc_symbol not in selected:
+            selected.insert(0,btc_symbol)
+    return selected
 
 
 def candles_df(exchange,symbol,timeframe):
