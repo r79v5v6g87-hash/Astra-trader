@@ -2,7 +2,7 @@ import unittest
 from intelligence_scanner import score_alpha_token,load_verified_events
 from news_scanner import score_news,format_market_brief
 from listing_scanner import is_recent_listing
-from signal_bot import entry_quality_ok
+from signal_bot import entry_quality_ok, timeframe_alignment_ok
 
 class SafetyTests(unittest.TestCase):
     def test_extended_token_is_not_promoted_as_entry(self):
@@ -38,6 +38,17 @@ class SafetyTests(unittest.TestCase):
         self.assertFalse(entry_quality_ok("BUY", base))
         base["5m"] = {"signal": "BUY", "score": 3}
         self.assertTrue(entry_quality_ok("BUY", base))
+
+    def test_higher_timeframe_trend_context_can_confirm_without_fresh_signal(self):
+        analyses = {
+            "5m": {"signal": "BUY", "score": 3},
+            "15m": {"signal": "BUY", "score": 8, "warnings": [],
+                    "reasons": ["break of structure", "engulfing price action"]},
+            "1h": {"signal": "WAIT", "trend": "BULLISH", "market_structure": "NO_CONFIRMED_BREAK"},
+            "4h": {"signal": "WAIT", "trend": "BEARISH", "market_structure": "NO_CONFIRMED_BREAK"},
+        }
+        self.assertTrue(timeframe_alignment_ok("BUY", "BUY", "BUY", analyses["1h"], analyses["4h"]))
+        self.assertTrue(entry_quality_ok("BUY", analyses))
 
     def test_neutral_higher_timeframes_without_confirmation_block_setup(self):
         analyses = {
