@@ -372,7 +372,8 @@ def main():
         outcomes = []
 
     exchanges = {}
-    for venue, exchange_class in (("WEEX", ccxt.weex), ("BINANCE", ccxt.binance)):
+    # Use the dedicated Binance USDT-M futures adapter.
+    for venue, exchange_class in (("WEEX", ccxt.weex), ("BINANCE", ccxt.binanceusdm)):
         try:
             exchanges[venue] = exchange_class({
                 "enableRateLimit": True,
@@ -392,11 +393,13 @@ def main():
     # Analyze USDT-margined perpetuals on each venue. Binance spot-only
     # listings are excluded so every alert has a corresponding futures market.
     selected_rows = []
+    venue_market_counts = {}
     for venue, exchange in exchanges.items():
         try:
             symbol_map = build_symbol_map(exchange)
             print(f"{venue} active USDT perpetual bases mapped: {len(symbol_map)}")
             all_tickers = exchange.fetch_tickers()
+            venue_market_counts[venue] = 0
             market_rows = []
             for base, symbols in symbol_map.items():
                 for symbol in symbols:
@@ -420,9 +423,14 @@ def main():
                             venue_rows.append((venue, symbol, base, ticker, quote_volume))
                             selected_keys.add((venue, symbol))
             selected_rows.extend((exchange, *row) for row in venue_rows)
+            venue_market_counts[venue] = len(venue_rows)
         except Exception as error:
             print(f"{venue} market discovery error: {error}")
 
+    print("Successfully scanned venues: " + (", ".join(venue for venue, count in venue_market_counts.items() if count > 0) or "none"))
+    for venue in exchanges:
+        if venue not in venue_market_counts:
+            print(f"{venue} scan unavailable: market discovery or ticker retrieval failed")
     print(f"Total selected venue/contract pairs: {len(selected_rows)}")
     candidates = []
     diagnostics = {
@@ -464,6 +472,33 @@ def main():
         except Exception as error:
             diagnostics["rejected"]["market data error"] = diagnostics["rejected"].get("market data error", 0) + 1
             print(f"Candidate data error {venue} {symbol}: {error}")
+
+    # Pump/Dump event alerts are independent from trade setup approval.
+    event_alerts_sent = 0
+    event_keys = state.setdefault("event_sent_keys", [])
+    for candidate in candidates:
+        event = candidate.get("event") or {}
+        event_name = event.get("event")
+        if not event_name:
+            continue
+        event_key = "|".join([candidate["venue"], candidate["symbol"], event_name, str(event.get("candle_timestamp", ""))])
+        if event_key in event_keys:
+            continue
+        event_message = "\n".join([
+            "ASTRA | PUMP / DUMP EVENT ALERT",
+            f'{candidate["venue"]} | {candidate["symbol"]} | {event_name}',
+            f'5m candle change: {fmt(event.get("change_5m_pct"))}%',
+            f'Move from previous candle: {fmt(event.get("move_from_previous_pct"))}%',
+            f'Volume vs baseline: {fmt(event.get("volume_ratio"))}x',
+            "Event alert only — this is not a confirmed LONG/SHORT entry.",
+        ])
+        print("\n" + event_message)
+        if telegram_send(event_message):
+            event_alerts_sent += 1
+            event_keys.append(event_key)
+        if event_alerts_sent >= MAX_ALERTS:
+            break
+    state["event_sent_keys"] = event_keys[-5000:]
 
     candidates.sort(key=lambda row: (
         bool(row["event"] and row["event"].get("event")),
@@ -554,12 +589,14 @@ def main():
     report = (
         "ASTRA | ALPHA / PUMP-DUMP REVIEW\n"
         f"Alpha tokens: {len(alpha_tokens)}\n"
-        f"Venues scanned: {', '.join(exchanges.keys())}\n"
+        f"Venues scanned: {', '.join(venue for venue, count in venue_market_counts.items() if count > 0) or 'none'}\n"
+        f"Venue market counts: " + (", ".join(f"{venue}={count}" for venue, count in venue_market_counts.items()) or "none") + "\n"
         f"Market pairs checked: {diagnostics['market_pairs']}\n"
         f"Event candidates: {diagnostics['event_candidates']} | Alpha candidates: {diagnostics['alpha_candidates']}\n"
         f"Candidates analyzed: {len(candidates)}\n"
         f"Confirmed setups: {len(signals)}\n"
-        f"New alerts sent: {sent}\n"
+        f"New futures signals sent: {sent}\n"
+        f"Pump/Dump event alerts sent: {event_alerts_sent}\n"
         f'Open tracked: {summary["open"]}\n'
         f'Closed TP1: {summary["wins"]} | SL: {summary["losses"]}\n'
         f'Observed TP1 hit rate: {summary["win_rate_pct"] if summary["win_rate_pct"] is not None else "n/a"}%\n'
@@ -569,7 +606,7 @@ def main():
     )
     print("\n" + report)
     # Always deliver a concise run report where Telegram is configured.
-    if sent == 0:
+    if sent == 0 and event_alerts_sent == 0:
         telegram_send(report)
 
 
