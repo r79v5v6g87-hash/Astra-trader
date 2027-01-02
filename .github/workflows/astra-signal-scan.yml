@@ -63,7 +63,9 @@ jobs:
             # The branch may receive code/test commits while this scan is running.
             # Rebase the journal commit onto the latest remote branch before pushing.
             git fetch origin astra-intelligence-v1
-            git rebase origin/astra-intelligence-v1
+            # Scanner-generated files can be modified after the journal staging
+            # step; autostash them so a concurrent code commit cannot break rebase.
+            git -c rebase.autoStash=true rebase origin/astra-intelligence-v1
             git push origin HEAD:astra-intelligence-v1
           fi
       - name: Upload scan journal
