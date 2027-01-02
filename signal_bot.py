@@ -158,16 +158,16 @@ def structure_trade_levels(raw_candles, side, entry):
 
 
 def timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
-    """Require 5m execution and 15m setup; use 1h/4h as context, not a hard vote."""
+    """Require aligned 5m/15m execution plus at least one confirming higher timeframe."""
     if side not in ("BUY", "SELL") or primary != side or fast != side:
         return False
     opposite = "SELL" if side == "BUY" else "BUY"
 
-    # Reject only when BOTH higher timeframes oppose the entry direction.
-    # A single opposing/neutral higher timeframe must not veto a valid 5m/15m setup.
-    if higher_1h == opposite and higher_4h == opposite:
+    # A higher-timeframe conflict is a hard veto; neutral context is not confirmation.
+    if higher_1h == opposite or higher_4h == opposite:
         return False
-
+    if side not in (higher_1h, higher_4h):
+        return False
     return True
 
 
@@ -183,9 +183,12 @@ def entry_quality_ok(side, analyses):
 
     if primary.get("signal") != side or fast.get("signal") != side:
         return False
-    # Higher timeframes provide context. Veto only when BOTH 1h and 4h
-    # clearly oppose the 5m/15m entry; one opposing or neutral TF is not enough.
-    if higher_1h.get("signal") == opposite and higher_4h.get("signal") == opposite:
+    # Require at least one higher-timeframe confirmation and reject any
+    # explicit 1h/4h conflict. Neutral higher timeframes alone are insufficient.
+    higher_signals = (higher_1h.get("signal"), higher_4h.get("signal"))
+    if opposite in higher_signals:
+        return False
+    if side not in higher_signals:
         return False
 
     # Reject chasing after an extended 15m move.
