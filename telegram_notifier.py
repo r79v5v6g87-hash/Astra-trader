@@ -139,9 +139,9 @@ def send_alpha_alert(item):
 
 def send_alpha_outcome(event):
     verdicts = {
-        "SUCCESS": "✅ موفق — قیمت حداقل ۵٪ بالا رفت",
+        "SUCCESS": "✅ موفق — قیمت حداقل ۲۰٪ بالا رفت",
         "WRONG_DIRECTION": "❌ ناموفق — قیمت حداقل ۵٪ پایین رفت",
-        "NO_CLEAR_MOVE": "➖ حرکت واضح ۵٪ ثبت نشد",
+        "NO_CLEAR_MOVE": "➖ افزایش ۲۰٪ ثبت نشد",
     }
     lines = [
         "<b>ASTRA — BINANCE ALPHA RESULT</b>",
