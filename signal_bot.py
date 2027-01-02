@@ -159,15 +159,12 @@ def structure_trade_levels(raw_candles, side, entry):
 
 
 def timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
-    """Require 5m trigger + 15m setup + at least one non-conflicting HTF confirmation."""
+    """Require aligned 5m/15m and at least one supporting 1h/4h context."""
     if side not in ("BUY", "SELL"):
         return False
-    opposite = "SELL" if side == "BUY" else "BUY"
     higher = (higher_1h, higher_4h)
-    # A lower-timeframe setup is not enough on its own: at least one of 1h/4h
-    # must agree, and neither higher timeframe may actively oppose the trade.
-    # One higher timeframe may oppose the setup; treat it as a caution,
-    # not an automatic veto. At least one of 1h/4h must still support the side.
+    # One opposing higher timeframe is a caution, not a veto; at least
+    # one higher timeframe must still support the 15m setup.
     return (
         primary == side
         and fast == side
@@ -187,9 +184,8 @@ def entry_quality_ok(side, analyses):
 
     if primary.get("signal") != side or fast.get("signal") != side:
         return False
-    # 1h/4h provide top-down context. A single opposing timeframe is a
-    # caution, not a veto; two opposing timeframes require an exceptional
-    # reversal setup with stronger 15m + 5m evidence.
+    # 1h/4h provide top-down context. One opposing timeframe is allowed
+    # as a caution; if both oppose, there is no higher-timeframe support.
     higher_signals = (higher_1h.get("signal"), higher_4h.get("signal"))
     opposing_higher = sum(value == opposite for value in higher_signals)
     higher_support = sum(value == side for value in higher_signals)
