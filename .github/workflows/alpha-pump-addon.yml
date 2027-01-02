@@ -1,0 +1,66 @@
+name: Astra Alpha Pump-Dump Add-on
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: astra-alpha-pump-addon
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout isolated add-on branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/alpha-pump-signal-engine
+          persist-credentials: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install existing Astra dependencies
+        run: pip install -r requirements.txt
+      - name: Compile add-on and imported analysis engine
+        run: python -m py_compile alpha_pump_signal_engine.py multi_timeframe.py strategies.py
+      - name: Run Alpha and Pump-Dump signal scan
+        env:
+          ASTRA_ALPHA_MAX_TOKENS: "500"
+          ASTRA_ALPHA_MAX_CANDIDATES: "80"
+          ASTRA_ALPHA_MIN_RATING: "7"
+          ASTRA_PUMP_CHANGE_PCT: "3.0"
+          ASTRA_DUMP_CHANGE_PCT: "3.0"
+          ASTRA_EVENT_VOLUME_SPIKE: "1.8"
+          TELEGRAM_BOT_TOKEN: \${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: \${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -u alpha_pump_signal_engine.py
+      - name: Save add-on journal only on this feature branch
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/alpha_pump_state.json data/alpha_pump_journal.jsonl data/alpha_pump_outcomes.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update isolated Alpha and Pump-Dump journal [skip ci]"
+            git fetch origin feature/alpha-pump-signal-engine
+            git -c rebase.autoStash=true rebase origin/feature/alpha-pump-signal-engine
+            git push origin HEAD:feature/alpha-pump-signal-engine
+          fi
+      - name: Upload add-on performance journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astra-alpha-pump-performance
+          path: |
+            data/alpha_pump_journal.jsonl
+            data/alpha_pump_outcomes.json
+          if-no-files-found: ignore
+          retention-days: 30
