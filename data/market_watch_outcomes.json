@@ -374,7 +374,8 @@
     "reported": [
       "1H",
       "24H",
-      "4H"
+      "4H",
+      "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:59:22.154353+00:00"
   },
@@ -930,7 +931,8 @@
     "alert_price": 4.882,
     "reported": [
       "1H",
-      "4H"
+      "4H",
+      "CONFIRMED"
     ],
     "created_at": "2027-01-01T21:32:20.600177+00:00"
   },
@@ -1059,6 +1061,7 @@
     "alert_timestamp_ms": 1798862400000,
     "alert_price": 0.03571,
     "reported": [
+      "1H",
       "CONFIRMED"
     ],
     "created_at": "2027-01-02T04:20:20.480824+00:00"
@@ -1070,7 +1073,19 @@
     "score": 5,
     "alert_timestamp_ms": 1798862400000,
     "alert_price": 0.1979,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-02T04:20:21.152748+00:00"
+  },
+  "STRK/USDT:USDT:UP:1798867800000": {
+    "symbol": "STRK/USDT:USDT",
+    "direction": "UP",
+    "status": "PUMP_CONFIRMED",
+    "score": 5,
+    "alert_timestamp_ms": 1798867800000,
+    "alert_price": 0.07543,
+    "reported": [],
+    "created_at": "2027-01-02T05:54:07.177894+00:00"
   }
 }
