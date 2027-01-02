@@ -1,24 +1,22 @@
 name: Astra Modular Signal Scanner
+
+# Scheduled scans are owned by the default-branch workflow
+# (.github/workflows/astra-signal-scan.yml), which checks out this branch.
+# Keep this workflow manual-only to avoid duplicate scans on every push.
 on:
-  push:
-    branches: [astra-intelligence-v1]
   workflow_dispatch:
-  schedule:
-    - cron: "*/5 * * * *"
+
 permissions:
-  contents: write
-concurrency:
-  group: astra-signal-scan
-  cancel-in-progress: false
+  contents: read
+
 jobs:
-  scan:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           ref: astra-intelligence-v1
-          persist-credentials: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -28,21 +26,3 @@ jobs:
         run: |
           python -m compileall -q .
           python -m unittest discover -s tests -v
-      - name: Scan market and send manual signals
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          ASTRA_MAX_SYMBOLS: "200"
-          ASTRA_MIN_SIGNAL_SCORE: "7"
-          ASTRA_MIN_QUOTE_VOLUME: "100000"
-        run: python -u signal_bot.py
-      - name: Persist signal journal
-        if: always()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/*.json data/*.jsonl
-          if ! git diff --cached --quiet; then
-            git commit -m "Persist Astra scanner state [skip ci]"
-            git push origin HEAD:astra-intelligence-v1
-          fi
