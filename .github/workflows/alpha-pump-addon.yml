@@ -3,7 +3,11 @@ name: Astra Alpha Pump-Dump Add-on
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/5 * * * *"
+    # Offset from the busiest minute to reduce GitHub schedule queue delays.
+    - cron: "3-58/5 * * * *"
+  push:
+    paths:
+      - .github/workflows/alpha-pump-addon.yml
 
 permissions:
   contents: write
