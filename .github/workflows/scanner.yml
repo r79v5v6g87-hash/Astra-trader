@@ -5,6 +5,9 @@ name: Astra Modular Signal Scanner
 # Keep this workflow manual-only to avoid duplicate scans on every push.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - astra-intelligence-v1
 
 permissions:
   contents: read
