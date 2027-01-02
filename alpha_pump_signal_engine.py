@@ -174,9 +174,9 @@ def build_symbol_map(exchange):
 def analyze_fast_setup(exchange, symbol, event):
     """Evaluate 5m and 15m entries, with trend confirmation above them.
 
-    A 5m entry is permitted only when both 15m and 1h agree with its
-    direction. A 15m entry remains eligible when 1h does not oppose it.
-    Both routes require strong score, volume, SMC structure and >= 1:2 RR.
+    A 5m entry needs 15m confirmation; 1h must not oppose it.
+    Both routes use moderate score, at least one volume/structure clue,
+    and a minimum 1:1.5 risk/reward.
     """
     entry_5m = analyze_timeframe(exchange, symbol, "5m")
     entry_15m = analyze_timeframe(exchange, symbol, "15m")
@@ -188,11 +188,10 @@ def analyze_fast_setup(exchange, symbol, event):
         if side not in ("BUY", "SELL"):
             continue
 
-        # The faster 5m entry needs agreement from BOTH higher timeframes.
-        if timeframe == "5m":
-            if entry_15m.get("signal") != side or trend_1h.get("signal") != side:
-                continue
-        elif trend_1h.get("signal") in ("BUY", "SELL") and trend_1h.get("signal") != side:
+        # 5m needs 15m direction confirmation; 1h may be neutral but not opposite.
+        if timeframe == "5m" and entry_15m.get("signal") != side:
+            continue
+        if trend_1h.get("signal") in ("BUY", "SELL") and trend_1h.get("signal") != side:
             continue
 
         score = safe_float(entry_tf.get("score"))
@@ -205,7 +204,7 @@ def analyze_fast_setup(exchange, symbol, event):
             "bos", "choch", "sweep"
         )
         has_structure = any(term in reason_text for term in structure_terms)
-        if score < 8 or not has_volume or not has_structure:
+        if score < 7 or not (has_volume or has_structure):
             continue
 
         entry = entry_tf.get("price")
@@ -222,7 +221,7 @@ def analyze_fast_setup(exchange, symbol, event):
         if risk <= 0 or reward <= 0:
             continue
         rr = reward / risk
-        if rr < 2:
+        if rr < 1.5:
             continue
 
         candidates.append({
@@ -254,15 +253,15 @@ def analyze_fast_setup(exchange, symbol, event):
     if entry_5m.get("signal") in ("BUY", "SELL"):
         if entry_15m.get("signal") != entry_5m.get("signal"):
             return None, "5m rejected: 15m trend does not confirm"
-        if trend_1h.get("signal") != entry_5m.get("signal"):
-            return None, "5m rejected: 1h trend does not confirm"
-        return None, "5m rejected: score/volume/SMC/plan/RR filter"
+        if trend_1h.get("signal") in ("BUY", "SELL") and trend_1h.get("signal") != entry_5m.get("signal"):
+            return None, "5m rejected: 1h trend opposes entry"
+        return None, "5m rejected: score/volume-or-structure/plan/RR filter"
     if entry_15m.get("signal") not in ("BUY", "SELL"):
         detail = entry_15m.get("reason") or (entry_15m.get("warnings") or ["No 5m or 15m entry signal"])[0]
         return None, "5m/15m: " + str(detail)
     if trend_1h.get("signal") in ("BUY", "SELL") and trend_1h.get("signal") != entry_15m.get("signal"):
         return None, f"15m rejected: 1h conflict ({trend_1h.get('signal')} vs {entry_15m.get('signal')})"
-    return None, "15m rejected: score/volume/SMC/plan/RR filter"
+    return None, "15m rejected: score/volume-or-structure/plan/RR filter"
 
 
 def score_setup(result, event, alpha_member):
@@ -275,7 +274,7 @@ def score_setup(result, event, alpha_member):
         return None
     raw_score = safe_float(result.get("score"))
     rr = safe_float(plan.get("risk_reward"))
-    if rr < 2 or raw_score < 8:
+    if rr < 1.5 or raw_score < 7:
         return None
 
     rating = 7 if raw_score < 10 else 8 if raw_score < 13 else 9
