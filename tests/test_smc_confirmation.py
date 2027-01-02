@@ -50,6 +50,26 @@ class SMCConfirmationTests(unittest.TestCase):
         self.assertFalse(bool(result.loc[20, "bullish_sweep"]))
         self.assertTrue(bool(result.loc[21, "bullish_sweep"]))
 
+    def test_equal_low_liquidity_sweep_requires_close_back_above_pool(self):
+        frame = base_frame(size=40)
+        frame.loc[5, "low"] = 98.8
+        frame.loc[12, "low"] = 98.9
+        frame.loc[25, ["open", "high", "low", "close"]] = [99.2, 101.0, 98.4, 100.2]
+        frame.loc[25, "close_position"] = 0.80
+
+        result = detect_smc(frame)
+        self.assertTrue(bool(result.loc[25, "bullish_equal_low_sweep"]))
+
+    def test_equal_high_liquidity_sweep_requires_close_back_below_pool(self):
+        frame = base_frame(size=40)
+        frame.loc[5, "high"] = 101.2
+        frame.loc[12, "high"] = 101.1
+        frame.loc[25, ["open", "high", "low", "close"]] = [100.8, 101.6, 99.0, 99.8]
+        frame.loc[25, "close_position"] = 0.20
+
+        result = detect_smc(frame)
+        self.assertTrue(bool(result.loc[25, "bearish_equal_high_sweep"]))
+
     def test_fully_invalidated_fvg_is_not_confirmed(self):
         frame = base_frame()
         frame.loc[18, ["high", "low"]] = [101.0, 99.0]
