@@ -47,7 +47,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/alpha_pump_state.json data/alpha_pump_journal.jsonl data/alpha_pump_outcomes.json
+          mkdir -p data
+          for file in data/alpha_pump_state.json data/alpha_pump_journal.jsonl data/alpha_pump_outcomes.json; do
+            if [ -f "$file" ]; then git add "$file"; fi
+          done
           if ! git diff --cached --quiet; then
             git commit -m "Update isolated Alpha and Pump-Dump journal [skip ci]"
             git fetch origin feature/alpha-pump-signal-engine
