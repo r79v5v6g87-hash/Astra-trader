@@ -37,29 +37,49 @@ class FlowDetectorTests(unittest.TestCase):
 
 
 class OutcomeTrackerTests(unittest.TestCase):
-    def test_reports_pump_follow_through_after_five_minutes(self):
+    def test_pump_success_at_five_percent(self):
         with tempfile.TemporaryDirectory() as folder:
             tracker = OutcomeTracker(os.path.join(folder, "state.json"))
             tracker.register({
                 "venue": "TEST", "symbol": "ABCUSDT", "event": "PUMP",
                 "price": 100.0, "timestamp": 1000.0,
             })
-            reports = tracker.on_trade("TEST", "ABCUSDT", 101.0, now=1300.0)
+            reports = tracker.on_trade("TEST", "ABCUSDT", 105.0, now=1300.0)
             self.assertEqual(len(reports), 1)
             self.assertEqual(reports[0]["checkpoint_min"], 5)
-            self.assertEqual(reports[0]["verdict"], "CONTINUED")
-            self.assertAlmostEqual(reports[0]["change_pct"], 1.0)
+            self.assertEqual(reports[0]["verdict"], "SUCCESS")
+            self.assertAlmostEqual(reports[0]["change_pct"], 5.0)
 
-    def test_reports_dump_reversal(self):
+    def test_dump_failure_when_price_rises_two_percent(self):
         with tempfile.TemporaryDirectory() as folder:
             tracker = OutcomeTracker(os.path.join(folder, "state.json"))
             tracker.register({
                 "venue": "TEST", "symbol": "ABCUSDT", "event": "DUMP",
                 "price": 100.0, "timestamp": 2000.0,
             })
-            reports = tracker.on_trade("TEST", "ABCUSDT", 101.0, now=2300.0)
-            self.assertEqual(reports[0]["verdict"], "REVERSED")
+            reports = tracker.on_trade("TEST", "ABCUSDT", 102.0, now=2300.0)
+            self.assertEqual(reports[0]["verdict"], "FAILURE")
 
+
+    def test_pump_failure_at_two_percent_drop(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tracker = OutcomeTracker(os.path.join(folder, "state.json"))
+            tracker.register({
+                "venue": "TEST", "symbol": "ABCUSDT", "event": "PUMP",
+                "price": 100.0, "timestamp": 3000.0,
+            })
+            reports = tracker.on_trade("TEST", "ABCUSDT", 98.0, now=3300.0)
+            self.assertEqual(reports[0]["verdict"], "FAILURE")
+
+    def test_dump_success_at_five_percent_drop(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tracker = OutcomeTracker(os.path.join(folder, "state.json"))
+            tracker.register({
+                "venue": "TEST", "symbol": "ABCUSDT", "event": "DUMP",
+                "price": 100.0, "timestamp": 4000.0,
+            })
+            reports = tracker.on_trade("TEST", "ABCUSDT", 95.0, now=4300.0)
+            self.assertEqual(reports[0]["verdict"], "SUCCESS")
 
 if __name__ == "__main__":
     unittest.main()
