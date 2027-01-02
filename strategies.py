@@ -440,6 +440,46 @@ def detect_smc(df):
                 df.at[i, "bearish_sweep"] = True
                 break
 
+    # Equal highs/lows are common resting-liquidity pools. Only count a
+    # sweep when price trades through a repeated level and closes back
+    # across it; this avoids treating a simple touch as a liquidity grab.
+    df["bullish_equal_low_sweep"] = False
+    df["bearish_equal_high_sweep"] = False
+    for i in range(20, size):
+        atr_now = float(df.at[i, "atr"])
+        price_now = float(df.at[i, "close"])
+        if not np.isfinite(atr_now) or atr_now <= 0 or price_now <= 0:
+            continue
+        tolerance = max(atr_now * 0.12, price_now * 0.0005)
+        prior = df.iloc[i - 20:i]
+
+        def repeated_level(values):
+            ordered = sorted(float(value) for value in values)
+            clusters = []
+            for value in ordered:
+                if not clusters or value - clusters[-1][-1] > tolerance:
+                    clusters.append([value])
+                else:
+                    clusters[-1].append(value)
+            valid = [cluster for cluster in clusters if len(cluster) >= 2]
+            if not valid:
+                return None
+            strongest = max(valid, key=lambda cluster: (len(cluster), -abs(sum(cluster) / len(cluster) - price_now)))
+            return sum(strongest) / len(strongest)
+
+        low_pool = repeated_level(prior["low"].tolist())
+        high_pool = repeated_level(prior["high"].tolist())
+        if low_pool is not None:
+            if (float(df.at[i, "low"]) < low_pool
+                    and price_now > low_pool
+                    and float(df.at[i, "close_position"]) >= 0.55):
+                df.at[i, "bullish_equal_low_sweep"] = True
+        if high_pool is not None:
+            if (float(df.at[i, "high"]) > high_pool
+                    and price_now < high_pool
+                    and float(df.at[i, "close_position"]) <= 0.45):
+                df.at[i, "bearish_equal_high_sweep"] = True
+
     # Order blocks are created by a BOS with displacement. They score
     # only after a later retest and directional reaction, provided price
     # has not closed through the invalidation side of the zone.
@@ -676,6 +716,12 @@ def analyze_market(df):
     if last["bearish_sweep"]:
         sell += 2
         reasons.append("Bearish liquidity sweep")
+    if last.get("bullish_equal_low_sweep", False):
+        buy += 2
+        reasons.append("Bullish equal-low liquidity sweep")
+    if last.get("bearish_equal_high_sweep", False):
+        sell += 2
+        reasons.append("Bearish equal-high liquidity sweep")
 
     # -----------------------------------------------------
     # 8. FAIR VALUE GAP
