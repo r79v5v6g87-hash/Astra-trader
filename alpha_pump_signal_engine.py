@@ -300,7 +300,7 @@ def signal_message(item):
         f'Stop Loss: {fmt(plan.get("stop_loss"))}',
         f'TP1: {fmt(plan.get("take_profit"))}',
         f'Risk/Reward: 1:{fmt(plan.get("risk_reward"))}',
-        f'Entry TF: {plan.get("entry_timeframe", "n/a")} | votes: {item["votes"]}/4',
+        f'Entry TF: {plan.get("entry_timeframe", "n/a")} | 1h opposite-signal check',
         f'SMC/PA average score: {item["average_score"]}',
         "Manual signal only — no order has been placed.",
     ])
