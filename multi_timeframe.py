@@ -6,7 +6,7 @@ from strategies import analyze_market
 
 TIMEFRAMES = ["5m", "15m", "1h", "4h"]
 
-MIN_TIMEFRAME_VOTES = 3
+MIN_TIMEFRAME_VOTES = 2
 MIN_RISK_REWARD = 2.0
 
 
@@ -159,14 +159,18 @@ def analyze_all_timeframes(exchange, symbol):
         if item["signal"] == "SELL"
     )
 
+    # 1h remains the mandatory directional anchor. The 4h chart may be
+    # neutral (rather than forcing a rare 4h signal), but must not oppose
+    # the proposed direction. A lower-timeframe entry and two total votes
+    # are still required, so this does not turn every move into a signal.
     higher_buy = (
         results["1h"]["signal"] == "BUY"
-        and results["4h"]["signal"] == "BUY"
+        and results["4h"]["signal"] != "SELL"
     )
 
     higher_sell = (
         results["1h"]["signal"] == "SELL"
-        and results["4h"]["signal"] == "SELL"
+        and results["4h"]["signal"] != "BUY"
     )
 
     final_signal = "WAIT"
