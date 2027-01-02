@@ -235,7 +235,10 @@ def analyze_fast_setup(exchange, symbol, event):
         },
         "timeframes": {"15m": entry_tf, "1h": higher_tf},
         "reasons": reasons,
-    }, None(result, event, alpha_member):
+    }, None
+
+
+def score_setup(result, event, alpha_member):
     # analyze_fast_setup intentionally returns None when a candidate fails
     # confirmation. Treat that as a normal rejection, not a runtime error.
     if not isinstance(result, dict):
