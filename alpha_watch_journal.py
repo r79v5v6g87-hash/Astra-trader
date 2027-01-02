@@ -5,7 +5,7 @@ import time
 
 PATH = "data/alpha_watch_outcomes.json"
 HORIZONS = (("1H", 3600), ("4H", 14400), ("24H", 86400))
-SUCCESS_PCT = 5.0
+SUCCESS_PCT = 20.0
 WRONG_PCT = -5.0
 
 
