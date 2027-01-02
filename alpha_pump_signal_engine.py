@@ -12,7 +12,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 import ccxt
-from multi_timeframe import analyze_all_timeframes
+from multi_timeframe import analyze_timeframe
 
 ALPHA_URL = (
     "https://www.binance.com/bapi/defi/v1/public/wallet-direct/"
@@ -172,19 +172,79 @@ def build_symbol_map(exchange):
     return mapping
 
 
+def analyze_fast_setup(exchange, symbol, event):
+    """Lightweight add-on analysis: 15m entry + 1h conflict check.
+
+    A strong 15m setup is enough when price structure and volume agree.
+    The 1h timeframe only blocks a clearly opposite signal; it is not a
+    mandatory extra vote. The original multi-timeframe engine is untouched.
+    """
+    entry_tf = analyze_timeframe(exchange, symbol, "15m")
+    side = entry_tf.get("signal")
+    if side not in ("BUY", "SELL"):
+        return None
+
+    score = safe_float(entry_tf.get("score"))
+    reasons = entry_tf.get("reasons") or []
+    reason_text = " ".join(str(x).lower() for x in reasons)
+    has_volume = "volume" in reason_text
+    structure_terms = (
+        "break of structure", "change of character",
+        "liquidity sweep", "order block", "fair value gap"
+    )
+    has_structure = any(term in reason_text for term in structure_terms)
+    if score < 8 or not has_volume or not has_structure:
+        return None
+
+    higher_tf = analyze_timeframe(exchange, symbol, "1h")
+    higher_side = higher_tf.get("signal")
+    if higher_side in ("BUY", "SELL") and higher_side != side:
+        return None
+
+    entry = entry_tf.get("price")
+    stop_loss = entry_tf.get("stop_loss")
+    take_profit = entry_tf.get("take_profit")
+    if any(value is None for value in (entry, stop_loss, take_profit)):
+        return None
+    entry, stop_loss, take_profit = map(float, (entry, stop_loss, take_profit))
+    risk = entry - stop_loss if side == "BUY" else stop_loss - entry
+    reward = take_profit - entry if side == "BUY" else entry - take_profit
+    if risk <= 0 or reward <= 0:
+        return None
+    rr = reward / risk
+    if rr < 2:
+        return None
+
+    return {
+        "signal": side,
+        "score": score,
+        "buy_votes": 1 if side == "BUY" else 0,
+        "sell_votes": 1 if side == "SELL" else 0,
+        "buy_score": score if side == "BUY" else 0,
+        "sell_score": score if side == "SELL" else 0,
+        "trade_plan": {
+            "entry": entry,
+            "stop_loss": stop_loss,
+            "take_profit": take_profit,
+            "risk_reward": round(rr, 2),
+            "entry_timeframe": "15m",
+        },
+        "timeframes": {"15m": entry_tf, "1h": higher_tf},
+        "reasons": reasons,
+    }
+
+
 def score_setup(result, event, alpha_member):
     side = result.get("signal")
     plan = result.get("trade_plan") or {}
     if side not in ("BUY", "SELL") or not plan:
         return None
-    votes = result.get("buy_votes", 0) if side == "BUY" else result.get("sell_votes", 0)
-    raw_score = result.get("buy_score", 0) if side == "BUY" else result.get("sell_score", 0)
-    average = raw_score / max(votes, 1)
+    raw_score = safe_float(result.get("score"))
     rr = safe_float(plan.get("risk_reward"))
-    if votes < 3 or rr < 2 or average < 7:
+    if rr < 2 or raw_score < 8:
         return None
-    rating = 7 if average < 11 else 8 if average < 14 else 9
-    # The Alpha/event source is context, not an artificial boost to trade quality.
+
+    rating = 7 if raw_score < 10 else 8 if raw_score < 13 else 9
     reasons = []
     if alpha_member:
         reasons.append("Binance Alpha token")
@@ -195,8 +255,8 @@ def score_setup(result, event, alpha_member):
     return {
         "side": side,
         "rating": rating,
-        "votes": votes,
-        "average_score": round(average, 2),
+        "votes": 1,
+        "average_score": round(raw_score, 2),
         "plan": plan,
         "source_reasons": reasons,
         "timeframes": result.get("timeframes", {}),
@@ -377,7 +437,7 @@ def main():
         symbol = candidate["symbol"]
         print(f'[{index}/{len(candidates)}] Deep analysis: {symbol}')
         try:
-            result = analyze_all_timeframes(exchange, symbol)
+            result = analyze_fast_setup(exchange, symbol, candidate['event'])
             setup = score_setup(result, candidate["event"], candidate["alpha_member"])
             if not setup or setup["rating"] < MIN_RATING:
                 continue
