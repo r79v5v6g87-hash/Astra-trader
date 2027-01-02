@@ -126,6 +126,7 @@ def send_alpha_alert(item):
         "Name: {}".format(_safe(item.get("name"))),
         "Status: {}".format(_safe(item.get("status"))),
         "Verdict: {}".format(_safe(item.get("verdict"))),
+        "Current price: <code>{}</code>".format(_safe(item.get("price"))),
         "Score: {}/10".format(_safe(item.get("score"))),
         "24h change: {}%".format(_safe(item.get("change_24h_pct"))),
         "Volume: {}".format(_safe(item.get("volume_24h"))),
