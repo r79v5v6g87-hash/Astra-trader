@@ -126,107 +126,70 @@ def analyze_timeframe(exchange, symbol, timeframe):
 
 
 def analyze_all_timeframes(exchange, symbol):
-    """Combine four timeframe signals with higher timeframe confirmation."""
+    """Top-down framework: 4h/1h context, 15m setup, 5m entry trigger."""
+    results = {
+        timeframe: analyze_timeframe(exchange, symbol, timeframe)
+        for timeframe in TIMEFRAMES
+    }
 
-    results = {}
+    buy_votes = sum(item["signal"] == "BUY" for item in results.values())
+    sell_votes = sum(item["signal"] == "SELL" for item in results.values())
+    buy_score = sum(item.get("score", 0) for item in results.values() if item["signal"] == "BUY")
+    sell_score = sum(item.get("score", 0) for item in results.values() if item["signal"] == "SELL")
 
-    for timeframe in TIMEFRAMES:
-        results[timeframe] = analyze_timeframe(
-            exchange,
-            symbol,
-            timeframe
-        )
-
-    buy_votes = sum(
-        item["signal"] == "BUY"
-        for item in results.values()
-    )
-
-    sell_votes = sum(
-        item["signal"] == "SELL"
-        for item in results.values()
-    )
-
-    buy_score = sum(
-        item.get("score", 0)
-        for item in results.values()
-        if item["signal"] == "BUY"
-    )
-
-    sell_score = sum(
-        item.get("score", 0)
-        for item in results.values()
-        if item["signal"] == "SELL"
-    )
-
-    # 1h remains the mandatory directional anchor. The 4h chart may be
-    # neutral (rather than forcing a rare 4h signal), but must not oppose
-    # the proposed direction. A lower-timeframe entry and two total votes
-    # are still required, so this does not turn every move into a signal.
-    higher_buy = (
-        results["1h"]["signal"] == "BUY"
-        and results["4h"]["signal"] != "SELL"
-    )
-
-    higher_sell = (
-        results["1h"]["signal"] == "SELL"
-        and results["4h"]["signal"] != "BUY"
-    )
+    setup = results["15m"]
+    trigger = results["5m"]
+    side = setup["signal"]
+    opposite = "SELL" if side == "BUY" else "BUY"
+    higher = (results["1h"]["signal"], results["4h"]["signal"])
+    opposing_higher = sum(value == opposite for value in higher)
 
     final_signal = "WAIT"
     trade_plan = None
 
+    # 15m defines the setup and 5m must confirm the actual entry.
+    # 1h/4h add context; neither one can veto a setup by itself.
     if (
-        higher_buy
-        and buy_votes >= MIN_TIMEFRAME_VOTES
+        side in ("BUY", "SELL")
+        and trigger["signal"] == side
+        and int(setup.get("score", 0) or 0) >= 5
+        and int(trigger.get("score", 0) or 0) >= 3
+        and int(setup.get("score", 0) or 0) + int(trigger.get("score", 0) or 0) >= 7
     ):
-        final_signal = "BUY"
+        # A reversal against both higher timeframes must be exceptional.
+        if opposing_higher < 2 or (
+            int(setup.get("score", 0) or 0) >= 8
+            and int(trigger.get("score", 0) or 0) >= 4
+            and int(setup.get("score", 0) or 0) + int(trigger.get("score", 0) or 0) >= 12
+            and any(
+                term in " ".join(setup.get("reasons", [])).lower()
+                for term in ("change of character", "liquidity sweep", "order block")
+            )
+        ):
+            final_signal = side
 
-    elif (
-        higher_sell
-        and sell_votes >= MIN_TIMEFRAME_VOTES
-    ):
-        final_signal = "SELL"
-
-    # Find a valid entry on lower timeframes
+    # Prefer the 5m trigger's plan; use the 15m setup plan only if 5m
+    # has no valid structural stop/target, while keeping direction aligned.
     if final_signal != "WAIT":
-
-        for timeframe in ["5m", "15m"]:
+        for timeframe in ("5m", "15m"):
             candidate = results[timeframe]
-
             if candidate["signal"] != final_signal:
                 continue
-
             entry = candidate.get("price")
             stop_loss = candidate.get("stop_loss")
             take_profit = candidate.get("take_profit")
-
-            if any(
-                value is None
-                for value in [entry, stop_loss, take_profit]
-            ):
+            if any(value is None for value in (entry, stop_loss, take_profit)):
                 continue
-
             try:
-                entry = float(entry)
-                stop_loss = float(stop_loss)
-                take_profit = float(take_profit)
+                entry, stop_loss, take_profit = map(float, (entry, stop_loss, take_profit))
             except (TypeError, ValueError):
                 continue
 
-            if final_signal == "BUY":
-                risk = entry - stop_loss
-                reward = take_profit - entry
-
-            else:
-                risk = stop_loss - entry
-                reward = entry - take_profit
-
+            risk = entry - stop_loss if final_signal == "BUY" else stop_loss - entry
+            reward = take_profit - entry if final_signal == "BUY" else entry - take_profit
             if risk <= 0 or reward <= 0:
                 continue
-
             risk_reward = reward / risk
-
             if risk_reward < MIN_RISK_REWARD:
                 continue
 
@@ -239,12 +202,12 @@ def analyze_all_timeframes(exchange, symbol):
                 "risk_reward": round(risk_reward, 2),
                 "entry_timeframe": timeframe
             }
-
             break
 
         if trade_plan is None:
             final_signal = "WAIT"
 
+    higher_support = sum(value == final_signal for value in higher) if final_signal != "WAIT" else 0
     return {
         "symbol": symbol,
         "signal": final_signal,
@@ -252,11 +215,9 @@ def analyze_all_timeframes(exchange, symbol):
         "sell_votes": int(sell_votes),
         "buy_score": buy_score,
         "sell_score": sell_score,
-        "higher_timeframe_confirmation": (
-            higher_buy if final_signal == "BUY"
-            else higher_sell if final_signal == "SELL"
-            else False
-        ),
+        "higher_timeframe_confirmation": higher_support > 0,
+        "higher_timeframe_support": int(higher_support),
+        "higher_timeframe_conflicts": int(opposing_higher if final_signal != "WAIT" else 0),
         "trade_plan": trade_plan,
         "min_risk_reward": MIN_RISK_REWARD,
         "timeframes": results
