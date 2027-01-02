@@ -172,70 +172,97 @@ def build_symbol_map(exchange):
 
 
 def analyze_fast_setup(exchange, symbol, event):
-    """Lightweight add-on analysis: 15m entry + 1h conflict check.
+    """Evaluate 5m and 15m entries, with trend confirmation above them.
 
-    A strong 15m setup is enough when price structure and volume agree.
-    The 1h timeframe only blocks a clearly opposite signal; it is not a
-    mandatory extra vote. The original multi-timeframe engine is untouched.
+    A 5m entry is permitted only when both 15m and 1h agree with its
+    direction. A 15m entry remains eligible when 1h does not oppose it.
+    Both routes require strong score, volume, SMC structure and >= 1:2 RR.
     """
-    entry_tf = analyze_timeframe(exchange, symbol, "15m")
-    side = entry_tf.get("signal")
-    if side not in ("BUY", "SELL"):
-        detail = entry_tf.get("reason") or (entry_tf.get("warnings") or ["15m signal is WAIT"])[0]
-        return None, "15m: " + str(detail)
+    entry_5m = analyze_timeframe(exchange, symbol, "5m")
+    entry_15m = analyze_timeframe(exchange, symbol, "15m")
+    trend_1h = analyze_timeframe(exchange, symbol, "1h")
 
-    score = safe_float(entry_tf.get("score"))
-    reasons = entry_tf.get("reasons") or []
-    reason_text = " ".join(str(x).lower() for x in reasons)
-    has_volume = "volume" in reason_text
-    structure_terms = (
-        "break of structure", "change of character",
-        "liquidity sweep", "order block", "fair value gap"
-    )
-    has_structure = any(term in reason_text for term in structure_terms)
-    if score < 8:
-        return None, f"15m score below 8 ({score:g})"
-    if not has_volume:
-        return None, "15m confirmation missing volume evidence"
-    if not has_structure:
-        return None, "15m confirmation missing SMC/structure evidence"
+    candidates = []
+    for timeframe, entry_tf in (("5m", entry_5m), ("15m", entry_15m)):
+        side = entry_tf.get("signal")
+        if side not in ("BUY", "SELL"):
+            continue
 
-    higher_tf = analyze_timeframe(exchange, symbol, "1h")
-    higher_side = higher_tf.get("signal")
-    if higher_side in ("BUY", "SELL") and higher_side != side:
-        return None, f"1h conflict ({higher_side} vs {side})"
+        # The faster 5m entry needs agreement from BOTH higher timeframes.
+        if timeframe == "5m":
+            if entry_15m.get("signal") != side or trend_1h.get("signal") != side:
+                continue
+        elif trend_1h.get("signal") in ("BUY", "SELL") and trend_1h.get("signal") != side:
+            continue
 
-    entry = entry_tf.get("price")
-    stop_loss = entry_tf.get("stop_loss")
-    take_profit = entry_tf.get("take_profit")
-    if any(value is None for value in (entry, stop_loss, take_profit)):
-        return None, "15m trade plan missing entry/SL/TP"
-    entry, stop_loss, take_profit = map(float, (entry, stop_loss, take_profit))
-    risk = entry - stop_loss if side == "BUY" else stop_loss - entry
-    reward = take_profit - entry if side == "BUY" else entry - take_profit
-    if risk <= 0 or reward <= 0:
-        return None, "invalid risk or reward direction"
-    rr = reward / risk
-    if rr < 2:
-        return None, f"risk/reward below 1:2 ({rr:.2f})"
+        score = safe_float(entry_tf.get("score"))
+        reasons = entry_tf.get("reasons") or []
+        reason_text = " ".join(str(x).lower() for x in reasons)
+        has_volume = "volume" in reason_text
+        structure_terms = (
+            "break of structure", "change of character",
+            "liquidity sweep", "order block", "fair value gap",
+            "bos", "choch", "sweep"
+        )
+        has_structure = any(term in reason_text for term in structure_terms)
+        if score < 8 or not has_volume or not has_structure:
+            continue
 
-    return {
-        "signal": side,
-        "score": score,
-        "buy_votes": 1 if side == "BUY" else 0,
-        "sell_votes": 1 if side == "SELL" else 0,
-        "buy_score": score if side == "BUY" else 0,
-        "sell_score": score if side == "SELL" else 0,
-        "trade_plan": {
-            "entry": entry,
-            "stop_loss": stop_loss,
-            "take_profit": take_profit,
-            "risk_reward": round(rr, 2),
-            "entry_timeframe": "15m",
-        },
-        "timeframes": {"15m": entry_tf, "1h": higher_tf},
-        "reasons": reasons,
-    }, None
+        entry = entry_tf.get("price")
+        stop_loss = entry_tf.get("stop_loss")
+        take_profit = entry_tf.get("take_profit")
+        if any(value is None for value in (entry, stop_loss, take_profit)):
+            continue
+        try:
+            entry, stop_loss, take_profit = map(float, (entry, stop_loss, take_profit))
+        except (TypeError, ValueError):
+            continue
+        risk = entry - stop_loss if side == "BUY" else stop_loss - entry
+        reward = take_profit - entry if side == "BUY" else entry - take_profit
+        if risk <= 0 or reward <= 0:
+            continue
+        rr = reward / risk
+        if rr < 2:
+            continue
+
+        candidates.append({
+            "signal": side,
+            "score": score,
+            "buy_votes": 1 if side == "BUY" else 0,
+            "sell_votes": 1 if side == "SELL" else 0,
+            "buy_score": score if side == "BUY" else 0,
+            "sell_score": score if side == "SELL" else 0,
+            "trade_plan": {
+                "entry": entry,
+                "stop_loss": stop_loss,
+                "take_profit": take_profit,
+                "risk_reward": round(rr, 2),
+                "entry_timeframe": timeframe,
+            },
+            "timeframes": {"5m": entry_5m, "15m": entry_15m, "1h": trend_1h},
+            "reasons": reasons,
+        })
+
+    if candidates:
+        # Prefer 5m only when its strict higher-timeframe trend agreement passed.
+        candidates.sort(key=lambda x: (
+            x["score"], x["trade_plan"]["risk_reward"],
+            1 if x["trade_plan"]["entry_timeframe"] == "5m" else 0
+        ), reverse=True)
+        return candidates[0], None
+
+    if entry_5m.get("signal") in ("BUY", "SELL"):
+        if entry_15m.get("signal") != entry_5m.get("signal"):
+            return None, "5m rejected: 15m trend does not confirm"
+        if trend_1h.get("signal") != entry_5m.get("signal"):
+            return None, "5m rejected: 1h trend does not confirm"
+        return None, "5m rejected: score/volume/SMC/plan/RR filter"
+    if entry_15m.get("signal") not in ("BUY", "SELL"):
+        detail = entry_15m.get("reason") or (entry_15m.get("warnings") or ["No 5m or 15m entry signal"])[0]
+        return None, "5m/15m: " + str(detail)
+    if trend_1h.get("signal") in ("BUY", "SELL") and trend_1h.get("signal") != entry_15m.get("signal"):
+        return None, f"15m rejected: 1h conflict ({trend_1h.get('signal')} vs {entry_15m.get('signal')})"
+    return None, "15m rejected: score/volume/SMC/plan/RR filter"
 
 
 def score_setup(result, event, alpha_member):
