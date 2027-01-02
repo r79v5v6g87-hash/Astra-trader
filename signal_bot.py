@@ -212,7 +212,7 @@ def build_signal(exchange,symbol):
     def reject(reason):
         reason=str(reason)
         REJECTION_COUNTS[reason]=REJECTION_COUNTS.get(reason,0)+1
-        return reject("invalid_entry_price")
+        return None,cache
     for timeframe in TIMEFRAMES:
         frame,raw=candles_df(exchange,symbol,timeframe)
         cache[timeframe]=raw
@@ -254,7 +254,7 @@ def build_signal(exchange,symbol):
     try:
         entry=float(base.get("price"))
     except (TypeError,ValueError):
-        return None,cache
+        return reject("invalid_entry_price")
 
     plan=structure_trade_levels(cache["15m"],side,entry)
     if not plan:
