@@ -39,16 +39,37 @@ class SafetyTests(unittest.TestCase):
         base["5m"] = {"signal": "BUY", "score": 3}
         self.assertTrue(entry_quality_ok("BUY", base))
 
-    def test_entry_quality_requires_higher_timeframe_support(self):
+    def test_neutral_higher_timeframes_do_not_block_confirmed_setup(self):
         analyses = {
-            "5m": {"signal": "BUY", "score": 5},
+            "5m": {"signal": "BUY", "score": 3},
             "15m": {"signal": "BUY", "score": 8, "warnings": [],
                     "reasons": ["break of structure", "engulfing price action"]},
             "1h": {"signal": "WAIT", "score": 0},
             "4h": {"signal": "WAIT", "score": 0},
         }
+        self.assertTrue(entry_quality_ok("BUY", analyses))
+
+    def test_single_opposing_higher_timeframe_is_caution_not_veto(self):
+        analyses = {
+            "5m": {"signal": "BUY", "score": 4},
+            "15m": {"signal": "BUY", "score": 8, "warnings": [],
+                    "reasons": ["break of structure", "engulfing price action"]},
+            "1h": {"signal": "SELL", "score": 4},
+            "4h": {"signal": "WAIT", "score": 0},
+        }
+        self.assertTrue(entry_quality_ok("BUY", analyses))
+
+    def test_both_opposing_higher_timeframes_need_exceptional_reversal(self):
+        analyses = {
+            "5m": {"signal": "BUY", "score": 3},
+            "15m": {"signal": "BUY", "score": 8, "warnings": [],
+                    "reasons": ["change of character", "liquidity sweep", "engulfing price action"]},
+            "1h": {"signal": "SELL", "score": 4},
+            "4h": {"signal": "SELL", "score": 5},
+        }
         self.assertFalse(entry_quality_ok("BUY", analyses))
-        analyses["4h"] = {"signal": "BUY", "score": 3}
+        analyses["5m"]["score"] = 4
+        analyses["15m"]["score"] = 9
         self.assertTrue(entry_quality_ok("BUY", analyses))
 
     def test_entry_quality_rejects_opposite_fast_trigger(self):
