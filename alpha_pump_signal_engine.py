@@ -29,6 +29,8 @@ MAX_ALERTS = int(os.getenv("ASTRA_ALPHA_MAX_ALERTS", "8"))
 PUMP_CHANGE_PCT = float(os.getenv("ASTRA_PUMP_CHANGE_PCT", "3.0"))
 DUMP_CHANGE_PCT = float(os.getenv("ASTRA_DUMP_CHANGE_PCT", "3.0"))
 VOLUME_SPIKE = float(os.getenv("ASTRA_EVENT_VOLUME_SPIKE", "1.8"))
+WATCH_CHANGE_PCT = float(os.getenv("ASTRA_EVENT_WATCH_CHANGE_PCT", "1.0"))
+WATCH_VOLUME_SPIKE = float(os.getenv("ASTRA_EVENT_WATCH_VOLUME_SPIKE", "1.2"))
 ALPHA_MIN_CHANGE_PCT = float(os.getenv("ASTRA_ALPHA_MIN_CHANGE_PCT", "1.5"))
 ALPHA_MIN_VOLUME_SPIKE = float(os.getenv("ASTRA_ALPHA_MIN_VOLUME_SPIKE", "1.5"))
 MIN_RATING = int(os.getenv("ASTRA_ALPHA_MIN_RATING", "7"))
@@ -137,14 +139,16 @@ def detect_market_event(exchange, symbol):
         (close_price / prior_close - 1) * 100 if prior_close > 0 else 0
     )
     event = None
-    if change >= PUMP_CHANGE_PCT and volume_ratio >= VOLUME_SPIKE:
+    directional_move = change if abs(change) >= abs(move_from_previous) else move_from_previous
+    # Keep high-conviction events, but surface earlier watch signals too.
+    if directional_move >= PUMP_CHANGE_PCT and volume_ratio >= VOLUME_SPIKE:
         event = "PUMP"
-    elif change <= -DUMP_CHANGE_PCT and volume_ratio >= VOLUME_SPIKE:
+    elif directional_move <= -DUMP_CHANGE_PCT and volume_ratio >= VOLUME_SPIKE:
         event = "DUMP"
-    elif move_from_previous >= PUMP_CHANGE_PCT and volume_ratio >= VOLUME_SPIKE:
-        event = "PUMP"
-    elif move_from_previous <= -DUMP_CHANGE_PCT and volume_ratio >= VOLUME_SPIKE:
-        event = "DUMP"
+    elif directional_move >= WATCH_CHANGE_PCT and volume_ratio >= WATCH_VOLUME_SPIKE:
+        event = "PUMP WATCH"
+    elif directional_move <= -WATCH_CHANGE_PCT and volume_ratio >= WATCH_VOLUME_SPIKE:
+        event = "DUMP WATCH"
     return {
         "event": event,
         "change_5m_pct": round(change, 3),
@@ -490,7 +494,7 @@ def main():
                 alpha_member
                 and abs(pct) >= ALPHA_MIN_CHANGE_PCT
                 and event
-                and event["volume_ratio"] >= ALPHA_MIN_VOLUME_SPIKE
+                and event["volume_ratio"] >= min(ALPHA_MIN_VOLUME_SPIKE, WATCH_VOLUME_SPIKE)
             )
             if event_active:
                 diagnostics["event_candidates"] += 1
@@ -533,6 +537,7 @@ def main():
         event_message = "\n".join([
             "ASTRA | PUMP / DUMP EVENT ALERT",
             f'{candidate["venue"]} | {candidate["symbol"]} | {event_name}',
+            ("Status: early watch — possible move, not confirmed." if "WATCH" in event_name else "Status: stronger move detected."),
             f'5m candle change: {fmt(event.get("change_5m_pct"))}%',
             f'Move from previous candle: {fmt(event.get("move_from_previous_pct"))}%',
             f'Volume vs baseline: {fmt(event.get("volume_ratio"))}x',
