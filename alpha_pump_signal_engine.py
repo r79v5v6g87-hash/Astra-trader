@@ -235,6 +235,10 @@ def analyze_fast_setup(exchange, symbol, event):
 
 
 def score_setup(result, event, alpha_member):
+    # analyze_fast_setup intentionally returns None when a candidate fails
+    # confirmation. Treat that as a normal rejection, not a runtime error.
+    if not isinstance(result, dict):
+        return None
     side = result.get("signal")
     plan = result.get("trade_plan") or {}
     if side not in ("BUY", "SELL") or not plan:
