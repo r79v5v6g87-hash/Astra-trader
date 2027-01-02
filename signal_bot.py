@@ -25,6 +25,7 @@ from listing_scanner import fetch_listing_announcements, is_recent_listing
 QUOTE=os.getenv("ASTRA_QUOTE","USDT")
 MAX_SYMBOLS=int(os.getenv("ASTRA_MAX_SYMBOLS","200"))
 MIN_QUOTE_VOLUME=float(os.getenv("ASTRA_MIN_QUOTE_VOLUME","100000"))
+REJECTION_COUNTS={}
 TIMEFRAMES=("5m","15m","1h","4h")
 CANDLE_LIMIT=260
 
@@ -208,6 +209,10 @@ def entry_quality_ok(side, analyses):
 
 def build_signal(exchange,symbol):
     analyses={}; cache={}; frames={}
+    def reject(reason):
+        reason=str(reason)
+        REJECTION_COUNTS[reason]=REJECTION_COUNTS.get(reason,0)+1
+        return reject("invalid_entry_price")
     for timeframe in TIMEFRAMES:
         frame,raw=candles_df(exchange,symbol,timeframe)
         cache[timeframe]=raw
@@ -225,10 +230,25 @@ def build_signal(exchange,symbol):
     # Require a live 5m trigger aligned with the 15m setup; 1h/4h opposition vetoes entry.
     side=primary
     if not timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
-        return None,cache
+        return reject("timeframe_alignment_or_direction")
     if not entry_quality_ok(side, analyses):
-        print("Rejected {} {}: weak confirmation, stretched 15m momentum, or score below quality threshold".format(symbol, side))
-        return None,cache
+        primary_score=int(analyses["15m"].get("score",0) or 0)
+        fast_score=int(analyses["5m"].get("score",0) or 0)
+        reasons=" ".join(str(x) for x in analyses["15m"].get("reasons",[])).lower()
+        warnings=" ".join(str(x) for x in analyses["15m"].get("warnings",[])).lower()
+        if "overbought; avoid chasing" in warnings or "oversold; avoid chasing" in warnings:
+            reason="extended_15m_momentum"
+        elif primary_score < int(os.getenv("ASTRA_MIN_15M_SCORE","5")):
+            reason="15m_score_below_threshold"
+        elif fast_score < int(os.getenv("ASTRA_MIN_5M_SCORE","3")):
+            reason="5m_score_below_threshold"
+        elif primary_score+fast_score < int(os.getenv("ASTRA_MIN_SIGNAL_SCORE","10")):
+            reason="combined_score_below_threshold"
+        elif not any(term in reasons for term in ("break of structure","change of character","liquidity sweep","order block","fair value gap")):
+            reason="missing_structure_or_liquidity_evidence"
+        else:
+            reason="missing_price_action_confirmation"
+        return reject(reason)
 
     base=analyses["15m"]
     try:
@@ -238,15 +258,15 @@ def build_signal(exchange,symbol):
 
     plan=structure_trade_levels(cache["15m"],side,entry)
     if not plan:
-        return None,cache
+        return reject("no_valid_swing_structure_or_stop_distance")
     stop=float(plan["stop_loss"])
     levels=plan["targets"]
     if (side=="BUY" and not stop<entry) or (side=="SELL" and not stop>entry):
-        return None,cache
+        return reject("invalid_stop_side")
 
     risk=abs(entry-stop)
     if risk<=0 or not levels:
-        return None,cache
+        return reject("missing_targets_or_invalid_risk")
 
     # Keep only structure/liquidity targets that offer at least the configured
     # reward multiple. Do not publish weak 1:0.x setups or a single-target plan.
@@ -256,9 +276,7 @@ def build_signal(exchange,symbol):
         if abs(float(target)-entry)/risk >= min_rr
     ]
     if len(qualified_levels)<2:
-        print("Rejected {} {}: need at least 2 structure targets with R:R >= 1:{:.2f}; found {}"
-              .format(symbol,side,min_rr,len(qualified_levels)))
-        return None,cache
+        return reject("fewer_than_two_targets_meet_minimum_rr")
     levels=qualified_levels[:4]
     rr=abs(levels[0]-entry)/risk
 
@@ -351,6 +369,7 @@ def main():
     except Exception as error:
         print("Market/news briefing unavailable: {}: {}".format(type(error).__name__, error))
     candidates=[]; found=0; market_alerts=0; market_alert_candidates=[]
+    REJECTION_COUNTS.clear()
     market_state_path="data/alerted_market.json"
     try:
         with open(market_state_path,encoding="utf-8") as handle:
@@ -458,6 +477,12 @@ def main():
     os.makedirs("data",exist_ok=True)
     with open(market_state_path,"w",encoding="utf-8") as handle: json.dump(alerted_market,handle)
     print("\nNew confirmed signals recorded: {}".format(found))
+    print("Signal rejection diagnostics (reason: count):")
+    if REJECTION_COUNTS:
+        for reason,count in sorted(REJECTION_COUNTS.items(),key=lambda item:item[1],reverse=True):
+            print("  {}: {}".format(reason,count))
+    else:
+        print("  No candidate reached a recorded rejection stage.")
     print("New pump/dump market alerts sent: {}".format(market_alerts))
     try:
         alpha=scan_alpha(limit=5000)
