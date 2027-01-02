@@ -158,17 +158,17 @@ def structure_trade_levels(raw_candles, side, entry):
 
 
 def timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
-    """Require 5m execution, 15m setup and at least one aligned higher timeframe."""
+    """Require 5m execution and 15m setup; use 1h/4h as context, not a hard vote."""
     if side not in ("BUY", "SELL") or primary != side or fast != side:
         return False
     opposite = "SELL" if side == "BUY" else "BUY"
 
-    # Never enter against an established 1h or 4h direction.
-    if higher_1h == opposite or higher_4h == opposite:
+    # Reject only when BOTH higher timeframes oppose the entry direction.
+    # A single opposing/neutral higher timeframe must not veto a valid 5m/15m setup.
+    if higher_1h == opposite and higher_4h == opposite:
         return False
 
-    # A premium setup needs independent 1h or 4h trend support as well.
-    return higher_1h == side or higher_4h == side
+    return True
 
 
 def entry_quality_ok(side, analyses):
@@ -183,9 +183,9 @@ def entry_quality_ok(side, analyses):
 
     if primary.get("signal") != side or fast.get("signal") != side:
         return False
-    if higher_1h.get("signal") == opposite or higher_4h.get("signal") == opposite:
-        return False
-    if higher_1h.get("signal") != side and higher_4h.get("signal") != side:
+    # Higher timeframes provide context. Veto only when BOTH 1h and 4h
+    # clearly oppose the 5m/15m entry; one opposing or neutral TF is not enough.
+    if higher_1h.get("signal") == opposite and higher_4h.get("signal") == opposite:
         return False
 
     # Reject chasing after an extended 15m move.
@@ -298,6 +298,8 @@ def build_signal(exchange,symbol):
     opposite = "SELL" if side == "BUY" else "BUY"
     if higher_1h == "WAIT" and higher_4h == "WAIT":
         warnings.append("Higher timeframes are neutral; setup is based on aligned 5m/15m confirmation")
+    elif (higher_1h == opposite) != (higher_4h == opposite):
+        warnings.append("One higher timeframe opposes the setup; 5m/15m confirmation remains primary")
     for tf in TIMEFRAMES:
         if analyses[tf].get("signal")==side:
             reasons.extend(["{}: {}".format(tf,r) for r in analyses[tf].get("reasons",[])[:6]])
