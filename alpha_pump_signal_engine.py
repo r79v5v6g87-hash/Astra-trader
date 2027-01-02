@@ -221,7 +221,7 @@ def analyze_fast_setup(exchange, symbol, event):
         if risk <= 0 or reward <= 0:
             continue
         rr = reward / risk
-        if rr < 1.5:
+        if rr < 2.0:
             continue
 
         candidates.append({
@@ -274,7 +274,7 @@ def score_setup(result, event, alpha_member):
         return None
     raw_score = safe_float(result.get("score"))
     rr = safe_float(plan.get("risk_reward"))
-    if rr < 1.5 or raw_score < 7:
+    if rr < 2.0 or raw_score < 7:
         return None
 
     rating = 7 if raw_score < 10 else 8 if raw_score < 13 else 9
