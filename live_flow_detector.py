@@ -229,6 +229,21 @@ class OutcomeTracker:
         return reports
 
 
+async def outcome_watch_loop(tracker):
+    """Emit due reports even when a market goes quiet after the initial alert."""
+    while True:
+        await asyncio.sleep(10)
+        now = time.time()
+        pairs = {
+            (record["venue"], record["symbol"], float(record["last_price"]))
+            for record in tracker.pending
+        }
+        for venue, symbol, last_price in pairs:
+            reports = tracker.on_trade(venue, symbol, last_price, now)
+            for report in reports:
+                await asyncio.to_thread(send_telegram, format_outcome(report))
+
+
 def format_outcome(report):
     labels = {
         "CONTINUED": "ادامه در جهت هشدار",
@@ -418,6 +433,7 @@ async def main():
     tasks = [
         asyncio.create_task(run_weex(universes["WEEX"], detector, tracker)),
         asyncio.create_task(run_binance(universes["BINANCE"], detector, tracker)),
+        asyncio.create_task(outcome_watch_loop(tracker)),
     ]
     log.info("Astra live-flow worker started; alerts only, no order endpoints.")
     await asyncio.gather(*tasks)
