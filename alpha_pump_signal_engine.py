@@ -94,12 +94,51 @@ def fetch_alpha_tokens():
         symbol = str(row.get("symbol") or row.get("tokenSymbol") or "").upper().strip()
         if not symbol or not symbol.isalnum():
             continue
+        change = safe_float(row.get("percentChange24h", row.get("priceChangePercent")))
+        volume = safe_float(row.get("volume24h", row.get("volume")))
+        liquidity = safe_float(row.get("liquidity"))
+        market_cap = safe_float(row.get("marketCap"))
+        score = 0
+        warnings = []
+        if 3 <= change <= 18:
+            score += 2
+        elif change > 18:
+            score += 1
+            warnings.append("already extended: avoid chasing")
+        elif change <= -12:
+            warnings.append("sharp 24h decline: downside risk")
+        if volume >= 100000:
+            score += 2
+        if liquidity >= 250000:
+            score += 2
+        elif 0 < liquidity < 50000:
+            warnings.append("thin reported liquidity")
+        if liquidity > 0 and volume / liquidity > 8:
+            warnings.append("unusually high volume/liquidity: verify manipulation risk")
+        if market_cap > 0 and liquidity > 0 and liquidity / market_cap < 0.01:
+            warnings.append("liquidity small relative to reported market cap")
+        if change > 35:
+            warnings.append("pump-chase risk: wait for consolidation")
+        status = "HIGH_RISK_WATCH" if len(warnings) >= 2 else ("ALPHA_WATCH" if score >= 5 else "MONITOR")
+        verdict = "RESEARCH_BUY_CANDIDATE" if (
+            score >= 5 and 0 <= change <= 18 and volume >= 100000
+            and liquidity >= 250000 and not warnings
+        ) else "DO_NOT_BUY_NOW"
         tokens[symbol] = {
             "symbol": symbol,
             "name": row.get("name") or row.get("tokenName") or symbol,
             "contract": row.get("contractAddress") or row.get("address"),
             "chain": row.get("chainId") or row.get("chain"),
             "listing_time": row.get("listingTime") or row.get("onlineTime"),
+            "price": safe_float(row.get("price")),
+            "change_24h_pct": change,
+            "volume_24h": volume,
+            "liquidity": liquidity,
+            "market_cap": market_cap,
+            "score": score,
+            "status": status,
+            "verdict": verdict,
+            "warnings": warnings,
         }
     return tokens
 
@@ -113,52 +152,94 @@ def safe_float(value, default=0.0):
 
 
 def detect_market_event(exchange, symbol):
-    """Detect meaningful 5m pump/dump activity without treating it as an entry."""
-    candles = exchange.fetch_ohlcv(symbol, timeframe="5m", limit=30)
-    if not candles or len(candles) < 22:
+    """Legacy-style multi-horizon pump/dump detector; alerting is not gated by entry approval."""
+    candles = exchange.fetch_ohlcv(symbol, timeframe="15m", limit=120)
+    if not candles or len(candles) < 30:
         return None
-    # Ignore the still-forming candle.
+    # Use closed candles only; keep enough history for the 24h measurement.
     closed = candles[:-1]
+    if len(closed) < 30:
+        return None
     last = closed[-1]
     previous = closed[-2]
-    baseline = [safe_float(row[5]) for row in closed[-21:-1]]
-    avg_volume = sum(baseline) / max(len(baseline), 1)
-    volume_ratio = safe_float(last[5]) / avg_volume if avg_volume > 0 else 0
+    close = safe_float(last[4])
     open_price = safe_float(last[1])
-    close_price = safe_float(last[4])
-    high = safe_float(last[2])
-    low = safe_float(last[3])
-    if open_price <= 0 or close_price <= 0:
+    if close <= 0 or open_price <= 0:
         return None
-    change = (close_price / open_price - 1) * 100
-    candle_range = max(high - low, 1e-12)
-    upper_wick = (high - max(open_price, close_price)) / candle_range
-    lower_wick = (min(open_price, close_price) - low) / candle_range
-    prior_close = safe_float(previous[4])
-    move_from_previous = (
-        (close_price / prior_close - 1) * 100 if prior_close > 0 else 0
+    def move_from(index):
+        base = safe_float(closed[index][4])
+        return (close / base - 1.0) * 100.0 if base > 0 else 0.0
+    change_15m = move_from(-2)
+    change_1h = move_from(-5) if len(closed) >= 5 else 0.0
+    change_4h = move_from(-17) if len(closed) >= 17 else 0.0
+    change_24h = move_from(-97) if len(closed) >= 97 else None
+    prior = closed[-21:-1]
+    baseline_volume = sum(safe_float(row[5]) for row in prior) / max(len(prior), 1)
+    volume_ratio = safe_float(last[5]) / baseline_volume if baseline_volume > 0 else 0.0
+    prior_high = max(safe_float(row[2]) for row in prior)
+    prior_low = min(safe_float(row[3]) for row in prior)
+    breakout_up = close > prior_high
+    breakout_down = close < prior_low
+    candle_range = max(safe_float(last[2]) - safe_float(last[3]), 1e-12)
+    body_ratio = abs(close - open_price) / candle_range
+    close_position = (close - safe_float(last[3])) / candle_range
+    moves = {"15m": change_15m, "1h": change_1h, "4h": change_4h}
+    if change_24h is not None:
+        moves["24h"] = change_24h
+    pump_windows = {k: v for k, v in moves.items() if v >= 5.0}
+    dump_windows = {k: v for k, v in moves.items() if v <= -5.0}
+    direction = None
+    trigger_window = None
+    trigger_move = 0.0
+    if pump_windows and change_15m > 0:
+        direction = "UP"
+        trigger_window, trigger_move = max(pump_windows.items(), key=lambda x: x[1])
+    elif dump_windows and change_15m < 0:
+        direction = "DOWN"
+        trigger_window, trigger_move = min(dump_windows.items(), key=lambda x: x[1])
+    strong_close = body_ratio >= 0.60 and (
+        close_position >= 0.65 if direction == "UP" else close_position <= 0.35
     )
-    event = None
-    directional_move = change if abs(change) >= abs(move_from_previous) else move_from_previous
-    # Keep high-conviction events, but surface earlier watch signals too.
-    if directional_move >= PUMP_CHANGE_PCT and volume_ratio >= VOLUME_SPIKE:
-        event = "PUMP"
-    elif directional_move <= -DUMP_CHANGE_PCT and volume_ratio >= VOLUME_SPIKE:
-        event = "DUMP"
-    elif directional_move >= WATCH_CHANGE_PCT and volume_ratio >= WATCH_VOLUME_SPIKE:
-        event = "PUMP WATCH"
-    elif directional_move <= -WATCH_CHANGE_PCT and volume_ratio >= WATCH_VOLUME_SPIKE:
-        event = "DUMP WATCH"
+    breakout = breakout_up if direction == "UP" else breakout_down
+    confirmed = bool(direction and volume_ratio >= 1.8 and (breakout or strong_close))
+    # Retain an early watch path so smaller developing moves are not silently lost.
+    if not confirmed:
+        short_move = change_15m
+        if abs(short_move) >= 1.0 and volume_ratio >= 1.2:
+            direction = "UP" if short_move > 0 else "DOWN"
+            trigger_window, trigger_move = "15m", short_move
+            status = "PUMP WATCH" if direction == "UP" else "DUMP WATCH"
+        else:
+            return None
+    else:
+        status = "PUMP_CONFIRMED" if direction == "UP" else "DUMP_CONFIRMED"
+    score = 0
+    if abs(change_15m) >= 1.5: score += 1
+    if abs(change_15m) >= 3.0: score += 1
+    score += 2 if trigger_window in ("15m", "1h") else 1
+    if volume_ratio >= 1.8: score += 1
+    if volume_ratio >= 2.8: score += 1
+    if breakout: score += 1
+    if strong_close: score += 1
+    if not confirmed:
+        score = min(score, 4)
     return {
-        "event": event,
-        "change_5m_pct": round(change, 3),
-        "move_from_previous_pct": round(move_from_previous, 3),
+        "event": "PUMP" if direction == "UP" else "DUMP",
+        "status": status,
+        "direction": direction,
+        "score": score,
+        "price": close,
+        "change_15m_pct": round(change_15m, 2),
+        "change_1h_pct": round(change_1h, 2),
+        "change_4h_pct": round(change_4h, 2),
+        "change_24h_pct": round(change_24h, 2) if change_24h is not None else None,
+        "trigger_window": trigger_window,
+        "trigger_move_pct": round(trigger_move, 2),
         "volume_ratio": round(volume_ratio, 2),
-        "upper_wick_ratio": round(upper_wick, 2),
-        "lower_wick_ratio": round(lower_wick, 2),
+        "breakout": bool(breakout),
         "candle_timestamp": int(last[0]),
+        "warnings": ["5% movement with volume/price-action confirmation; not a guaranteed continuation or entry."] if confirmed else ["Early watch only; wait for confirmation before trading."],
     }
-
 
 def build_symbol_map(exchange):
     markets = exchange.load_markets()
@@ -523,25 +604,68 @@ def main():
                 diagnostics["rejected"]["market data error"] = diagnostics["rejected"].get("market data error", 0) + 1
                 print(f"Candidate data error {venue} {symbol}: {error_text}")
 
-    # Pump/Dump event alerts are independent from trade setup approval.
+    # Independent Binance Alpha watch alerts: never wait for a futures setup.
+    alpha_alerts_sent = 0
+    alpha_keys = state.setdefault("alpha_sent_keys", [])
+    alpha_day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    for token in sorted(alpha_tokens.values(), key=lambda x: (x.get("score", 0), x.get("volume_24h", 0)), reverse=True):
+        if token.get("score", 0) < 5 or token.get("status") == "MONITOR":
+            continue
+        key = "|".join([token["symbol"], alpha_day])
+        if key in alpha_keys:
+            continue
+        message = "\n".join([
+            "ASTRA — BINANCE ALPHA WATCH",
+            f'Token: {token["symbol"]}',
+            f'Name: {token["name"]}',
+            f'Status: {token["status"]}',
+            f'Verdict: {token["verdict"]}',
+            f'Current price: {fmt(token.get("price"))}',
+            f'Score: {token.get("score", 0)}/10',
+            f'24h change: {fmt(token.get("change_24h_pct"))}%',
+            f'Volume: {fmt(token.get("volume_24h"))}',
+            f'Liquidity: {fmt(token.get("liquidity"))}',
+            "Watchlist screening, not a trade entry.",
+        ])
+        print("\n" + message)
+        if telegram_send(message):
+            alpha_alerts_sent += 1
+            alpha_keys.append(key)
+        if alpha_alerts_sent >= MAX_ALERTS:
+            break
+    state["alpha_sent_keys"] = alpha_keys[-5000:]
+
+    # Pump/Dump alerts scan every selected market independently of Alpha membership
+    # and independently of whether a futures setup is approved.
     event_alerts_sent = 0
     event_keys = state.setdefault("event_sent_keys", [])
-    for candidate in candidates:
-        event = candidate.get("event") or {}
-        event_name = event.get("event")
-        if not event_name:
+    for exchange, venue, symbol, base, ticker, quote_volume in selected_rows:
+        try:
+            event = detect_market_event(exchange, symbol)
+        except Exception as error:
+            print(f"Pump/Dump analysis skipped {venue} {symbol}: {error}")
             continue
-        event_key = "|".join([candidate["venue"], candidate["symbol"], event_name, str(event.get("candle_timestamp", ""))])
+        if not event:
+            continue
+        event_name = event.get("event")
+        event_key = "|".join([venue, symbol, event_name, str(event.get("candle_timestamp", ""))])
         if event_key in event_keys:
             continue
         event_message = "\n".join([
-            "ASTRA | PUMP / DUMP EVENT ALERT",
-            f'{candidate["venue"]} | {candidate["symbol"]} | {event_name}',
-            ("Status: early watch — possible move, not confirmed." if "WATCH" in event_name else "Status: stronger move detected."),
-            f'5m candle change: {fmt(event.get("change_5m_pct"))}%',
-            f'Move from previous candle: {fmt(event.get("move_from_previous_pct"))}%',
-            f'Volume vs baseline: {fmt(event.get("volume_ratio"))}x',
-            "Event alert only — this is not a confirmed LONG/SHORT entry.",
+            "ASTRA — PUMP / DUMP WATCH",
+            f'{venue} | {symbol}',
+            f'Status: {event.get("status")}',
+            f'Direction: {event.get("direction")}',
+            f'Price at alert: {fmt(event.get("price"))}',
+            f'Time (UTC candle): {event.get("candle_timestamp")}',
+            f'Score: {event.get("score")}/8',
+            f'15m change: {fmt(event.get("change_15m_pct"))}%',
+            f'1h change: {fmt(event.get("change_1h_pct"))}%',
+            f'4h change: {fmt(event.get("change_4h_pct"))}%',
+            f'24h change: {fmt(event.get("change_24h_pct"))}%',
+            f'5% trigger window: {event.get("trigger_window")}',
+            f'Volume ratio: {fmt(event.get("volume_ratio"))}x',
+            "Warning: " + "; ".join(event.get("warnings", [])[:2]),
         ])
         print("\n" + event_message)
         if telegram_send(event_message):
@@ -661,7 +785,7 @@ def main():
     )
     print("\n" + report)
     # Always deliver a concise run report where Telegram is configured.
-    if sent == 0 and event_alerts_sent == 0:
+    if sent == 0 and event_alerts_sent == 0 and alpha_alerts_sent == 0:
         telegram_send(report)
 
 
