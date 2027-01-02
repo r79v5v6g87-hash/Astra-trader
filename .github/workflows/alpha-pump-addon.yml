@@ -2,8 +2,6 @@ name: Astra Alpha Pump-Dump Add-on
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
   schedule:
     - cron: "*/5 * * * *"
 
