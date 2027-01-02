@@ -1,0 +1,6 @@
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements-live.txt .
+RUN pip install --no-cache-dir -r requirements-live.txt
+COPY . .
+CMD ["python", "-u", "live_flow_detector.py"]
