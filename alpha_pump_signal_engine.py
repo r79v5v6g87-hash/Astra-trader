@@ -565,10 +565,12 @@ def main():
         "unsupported_markets": 0,
         "analysis_errors": 0,
     }
+    event_cache = {}
     for exchange, venue, symbol, base, ticker, quote_volume in selected_rows:
         try:
             alpha_member = base in alpha_tokens
             event = detect_market_event(exchange, symbol)
+            event_cache[(venue, symbol)] = event
             pct = safe_float(ticker.get("percentage"))
             event_active = bool(event and event.get("event"))
             alpha_active = (
@@ -640,11 +642,7 @@ def main():
     event_alerts_sent = 0
     event_keys = state.setdefault("event_sent_keys", [])
     for exchange, venue, symbol, base, ticker, quote_volume in selected_rows:
-        try:
-            event = detect_market_event(exchange, symbol)
-        except Exception as error:
-            print(f"Pump/Dump analysis skipped {venue} {symbol}: {error}")
-            continue
+        event = event_cache.get((venue, symbol))
         if not event:
             continue
         event_name = event.get("event")
