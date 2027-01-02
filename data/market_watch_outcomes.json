@@ -1227,7 +1227,8 @@
     "alert_price": 3.16976,
     "reported": [
       "1H",
-      "4H"
+      "4H",
+      "CONFIRMED"
     ],
     "created_at": "2027-01-02T09:18:19.035065+00:00"
   },
@@ -1275,7 +1276,10 @@
     "score": 6,
     "alert_timestamp_ms": 1798903800000,
     "alert_price": 3.19747,
-    "reported": [],
+    "reported": [
+      "1H",
+      "CONFIRMED"
+    ],
     "created_at": "2027-01-02T15:58:48.054299+00:00"
   },
   "DOOD/USDT:USDT:DOWN:1798903800000": {
@@ -1285,7 +1289,9 @@
     "score": 6,
     "alert_timestamp_ms": 1798903800000,
     "alert_price": 0.000956,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-02T15:58:48.547352+00:00"
   },
   "ACH/USDT:USDT:DOWN:1798903800000": {
@@ -1295,7 +1301,9 @@
     "score": 6,
     "alert_timestamp_ms": 1798903800000,
     "alert_price": 0.001991,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-02T15:58:49.022343+00:00"
   },
   "XAI/USDT:USDT:DOWN:1798903800000": {
@@ -1305,7 +1313,9 @@
     "score": 5,
     "alert_timestamp_ms": 1798903800000,
     "alert_price": 0.003966,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-02T15:58:49.523492+00:00"
   },
   "C/USDT:USDT:DOWN:1798903800000": {
@@ -1315,7 +1325,9 @@
     "score": 5,
     "alert_timestamp_ms": 1798903800000,
     "alert_price": 0.04766,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-02T15:58:50.039801+00:00"
   },
   "TRADOOR/USDT:USDT:DOWN:1798906500000": {
