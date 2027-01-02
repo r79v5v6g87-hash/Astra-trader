@@ -1,0 +1,31 @@
+name: Astra Live Flow Detector Validation
+
+on:
+  push:
+    branches:
+      - feature/live-flow-detector
+    paths:
+      - live_flow_detector.py
+      - tests/test_live_flow_detector.py
+      - requirements-live.txt
+      - .github/workflows/live-flow-validation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements-live.txt
+      - name: Compile worker and tests
+        run: python -m py_compile live_flow_detector.py tests/test_live_flow_detector.py
+      - name: Run deterministic detector tests
+        run: python -m unittest discover -s tests -p "test_live_flow_detector.py" -v
