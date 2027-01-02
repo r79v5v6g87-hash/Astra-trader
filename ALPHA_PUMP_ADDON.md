@@ -1,0 +1,37 @@
+# Astra Alpha + Pump/Dump signal add-on
+
+This is an isolated add-on on branch \`feature/alpha-pump-signal-engine\`.
+It does not modify the existing scanner, strategies, settings, journals, or
+workflow on the default branch.
+
+## What it does
+
+- Reads Binance's public Alpha token directory.
+- Matches Alpha token symbols to active WEEX USDT perpetual contracts.
+- Detects 5-minute pump/dump activity using closed candles and relative volume.
+- Sends matching assets to Astra's existing multi-timeframe SMC/price-action
+  engine. Alpha membership or a pump/dump event is a discovery trigger only;
+  it never forces a LONG or SHORT.
+- Requires the existing 3-of-4 timeframe confirmation, valid trade plan,
+  and at least 1:2 risk/reward.
+- Sends manual-only Telegram setups with Entry, Stop Loss, TP1 and rating.
+- Keeps a separate JSONL signal journal and outcome tracker.
+
+## Run
+
+GitHub Actions workflow: **Astra Alpha Pump-Dump Add-on**.
+Run it manually from the feature branch or let its five-minute schedule run.
+
+Required repository Actions secrets:
+- \`TELEGRAM_BOT_TOKEN\`
+- \`TELEGRAM_CHAT_ID\`
+
+Optional settings are documented in the workflow. No exchange API key is
+required because market data is public. This add-on never places live or demo
+orders; it only publishes analysis.
+
+## Outcome tracker limitation
+
+TP1/SL outcomes are estimated from periodic ticker observations. They are not
+exchange fills and can miss price movement between scans. Treat the win rate as
+an observed monitoring metric, not a verified execution backtest.
