@@ -113,7 +113,8 @@
     "reported": [
       "1H",
       "24H",
-      "4H"
+      "4H",
+      "CONFIRMED"
     ],
     "created_at": "2026-12-31T15:39:58.079432+00:00"
   },
@@ -1138,7 +1139,9 @@
     "score": 5,
     "alert_timestamp_ms": 1798876800000,
     "alert_price": 0.16252,
-    "reported": [],
+    "reported": [
+      "CONFIRMED"
+    ],
     "created_at": "2027-01-02T08:29:20.871107+00:00"
   },
   "ENA/USDT:USDT:DOWN:1798876800000": {
@@ -1160,5 +1163,25 @@
     "alert_price": 0.1984,
     "reported": [],
     "created_at": "2027-01-02T08:29:21.832721+00:00"
+  },
+  "STRK/USDT:USDT:DOWN:1798878600000": {
+    "symbol": "STRK/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_CONFIRMED",
+    "score": 5,
+    "alert_timestamp_ms": 1798878600000,
+    "alert_price": 0.0725,
+    "reported": [],
+    "created_at": "2027-01-02T08:52:24.384317+00:00"
+  },
+  "RARE/USDT:USDT:DOWN:1798878600000": {
+    "symbol": "RARE/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_CONFIRMED",
+    "score": 5,
+    "alert_timestamp_ms": 1798878600000,
+    "alert_price": 0.00857,
+    "reported": [],
+    "created_at": "2027-01-02T08:52:25.066035+00:00"
   }
 }
