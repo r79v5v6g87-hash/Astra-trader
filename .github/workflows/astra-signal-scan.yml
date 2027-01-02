@@ -1,6 +1,7 @@
 name: Astra Signal Scanner
 # Re-run validation after synchronizing scanner tests.
 # Manual validation trigger: run scanner on push.
+# Validate the latest multi-timeframe safety tests.
 
 on:
   workflow_dispatch:
