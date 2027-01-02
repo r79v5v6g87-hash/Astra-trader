@@ -39,8 +39,8 @@ jobs:
           ASTRA_PUMP_CHANGE_PCT: "3.0"
           ASTRA_DUMP_CHANGE_PCT: "3.0"
           ASTRA_EVENT_VOLUME_SPIKE: "1.8"
-          TELEGRAM_BOT_TOKEN: \${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: \${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -u alpha_pump_signal_engine.py
       - name: Save add-on journal only on its feature branch
         if: always()
