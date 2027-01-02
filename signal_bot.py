@@ -158,12 +158,19 @@ def structure_trade_levels(raw_candles, side, entry):
 
 
 def timeframe_alignment_ok(side, fast, primary, higher_1h, higher_4h):
-    """5m is the trigger and 15m is the setup; 1h/4h are context, not hard gates."""
+    """Require 5m trigger + 15m setup + at least one non-conflicting HTF confirmation."""
     if side not in ("BUY", "SELL"):
         return False
-    # Higher-timeframe disagreement is evaluated as risk/score context in
-    # entry_quality_ok; it must not erase a valid lower-timeframe setup alone.
-    return primary == side and fast == side
+    opposite = "SELL" if side == "BUY" else "BUY"
+    higher = (higher_1h, higher_4h)
+    # A lower-timeframe setup is not enough on its own: at least one of 1h/4h
+    # must agree, and neither higher timeframe may actively oppose the trade.
+    return (
+        primary == side
+        and fast == side
+        and any(value == side for value in higher)
+        and not any(value == opposite for value in higher)
+    )
 
 
 def entry_quality_ok(side, analyses):
@@ -183,6 +190,9 @@ def entry_quality_ok(side, analyses):
     # reversal setup with stronger 15m + 5m evidence.
     higher_signals = (higher_1h.get("signal"), higher_4h.get("signal"))
     opposing_higher = sum(value == opposite for value in higher_signals)
+    higher_support = sum(value == side for value in higher_signals)
+    if opposing_higher or not higher_support:
+        return False
 
     # Reject chasing after an extended 15m move.
     base_warnings = " ".join(str(x) for x in primary.get("warnings", [])).lower()
@@ -266,10 +276,14 @@ def build_signal(exchange,symbol):
         return reject(reason)
 
     base=analyses["15m"]
+    # The 15m candle defines the setup, but the 5m confirmed candle supplies
+    # the executable reference price so the published entry is not stale.
     try:
-        entry=float(base.get("price"))
+        entry=float(analyses["5m"].get("price"))
     except (TypeError,ValueError):
-        return reject("invalid_entry_price")
+        return reject("invalid_5m_entry_price")
+    if not pd.notna(entry) or entry <= 0:
+        return reject("invalid_5m_entry_price")
 
     plan=structure_trade_levels(cache["15m"],side,entry)
     if not plan:
@@ -310,7 +324,7 @@ def build_signal(exchange,symbol):
             reasons.extend(["{}: {}".format(tf,r) for r in analyses[tf].get("reasons",[])[:6]])
         warnings.extend(["{}: {}".format(tf,w) for w in analyses[tf].get("warnings",[])[:3]])
 
-    signal={"symbol":symbol,"side":side,"entry_timeframe":"15m","entry":entry,"stop_loss":stop,
+    signal={"symbol":symbol,"side":side,"entry_timeframe":"5m","entry":entry,"stop_loss":stop,
         "tp1":levels[0],"tp2":levels[1] if len(levels)>1 else None,
         "tp3":levels[2] if len(levels)>2 else None,"tp4":levels[3] if len(levels)>3 else None,
         "risk_reward_tp1":round(rr,2),
