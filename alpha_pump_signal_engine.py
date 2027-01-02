@@ -1,8 +1,7 @@
 """Independent Binance Alpha + Pump/Dump signal add-on for Astra.
 
-This module never places orders. It only emits manually verifiable WEEX
-perpetual trade setups after the existing multi-timeframe SMC/price-action
-engine confirms direction and a valid trade plan.
+Scans public USDT perpetual markets on WEEX and Binance. It never places
+orders; it emits manual-only setups after SMC/price-action confirmation.
 """
 import json
 import os
@@ -182,7 +181,8 @@ def analyze_fast_setup(exchange, symbol, event):
     entry_tf = analyze_timeframe(exchange, symbol, "15m")
     side = entry_tf.get("signal")
     if side not in ("BUY", "SELL"):
-        return None
+        detail = entry_tf.get("reason") or (entry_tf.get("warnings") or ["15m signal is WAIT"])[0]
+        return None, "15m: " + str(detail)
 
     score = safe_float(entry_tf.get("score"))
     reasons = entry_tf.get("reasons") or []
@@ -193,27 +193,31 @@ def analyze_fast_setup(exchange, symbol, event):
         "liquidity sweep", "order block", "fair value gap"
     )
     has_structure = any(term in reason_text for term in structure_terms)
-    if score < 8 or not has_volume or not has_structure:
-        return None
+    if score < 8:
+        return None, f"15m score below 8 ({score:g})"
+    if not has_volume:
+        return None, "15m confirmation missing volume evidence"
+    if not has_structure:
+        return None, "15m confirmation missing SMC/structure evidence"
 
     higher_tf = analyze_timeframe(exchange, symbol, "1h")
     higher_side = higher_tf.get("signal")
     if higher_side in ("BUY", "SELL") and higher_side != side:
-        return None
+        return None, f"1h conflict ({higher_side} vs {side})"
 
     entry = entry_tf.get("price")
     stop_loss = entry_tf.get("stop_loss")
     take_profit = entry_tf.get("take_profit")
     if any(value is None for value in (entry, stop_loss, take_profit)):
-        return None
+        return None, "15m trade plan missing entry/SL/TP"
     entry, stop_loss, take_profit = map(float, (entry, stop_loss, take_profit))
     risk = entry - stop_loss if side == "BUY" else stop_loss - entry
     reward = take_profit - entry if side == "BUY" else entry - take_profit
     if risk <= 0 or reward <= 0:
-        return None
+        return None, "invalid risk or reward direction"
     rr = reward / risk
     if rr < 2:
-        return None
+        return None, f"risk/reward below 1:2 ({rr:.2f})"
 
     return {
         "signal": side,
@@ -231,10 +235,7 @@ def analyze_fast_setup(exchange, symbol, event):
         },
         "timeframes": {"15m": entry_tf, "1h": higher_tf},
         "reasons": reasons,
-    }
-
-
-def score_setup(result, event, alpha_member):
+    }, None(result, event, alpha_member):
     # analyze_fast_setup intentionally returns None when a candidate fails
     # confirmation. Treat that as a normal rejection, not a runtime error.
     if not isinstance(result, dict):
@@ -298,7 +299,7 @@ def signal_message(item):
     plan = item["plan"]
     return "\n".join([
         "ASTRA | ALPHA / PUMP-DUMP FUTURES SIGNAL",
-        f'{item["symbol"]} | {item["side"]} | RATING {item["rating"]}/10',
+        f'{item["venue"]} | {item["symbol"]} | {item["side"]} | RATING {item["rating"]}/10',
         "Source: " + ", ".join(item["source_reasons"]),
         f'Entry: {fmt(plan.get("entry"))}',
         f'Stop Loss: {fmt(plan.get("stop_loss"))}',
@@ -310,13 +311,17 @@ def signal_message(item):
     ])
 
 
-def update_outcomes(exchange, outcomes):
-    """Track open signal plans with current prices; resolve TP/SL when observed."""
+def update_outcomes(exchanges, outcomes):
+    """Track open signal plans using the originating exchange."""
     changed = False
     for row in outcomes:
         if row.get("status") != "OPEN":
             continue
         try:
+            venue = row.get("venue", "WEEX")
+            exchange = exchanges.get(venue)
+            if exchange is None:
+                continue
             ticker = exchange.fetch_ticker(row["symbol"])
             price = safe_float(ticker.get("last"))
             if price <= 0:
@@ -364,46 +369,68 @@ def main():
     if not isinstance(outcomes, list):
         outcomes = []
 
-    exchange = ccxt.weex({
-        "enableRateLimit": True,
-        "timeout": 30000,
-        "options": {"defaultType": "swap"},
-    })
-    symbol_map = build_symbol_map(exchange)
+    exchanges = {}
+    for venue, exchange_class in (("WEEX", ccxt.weex), ("BINANCE", ccxt.binance)):
+        try:
+            exchanges[venue] = exchange_class({
+                "enableRateLimit": True,
+                "timeout": 30000,
+                "options": {"defaultType": "swap"},
+            })
+            print(f"{venue} public futures connection initialized")
+        except Exception as error:
+            print(f"{venue} initialization failed: {error}")
+
+    if not exchanges:
+        raise RuntimeError("No supported exchange could be initialized")
+
     alpha_tokens = fetch_alpha_tokens()
     print(f"Binance Alpha tokens loaded: {len(alpha_tokens)}")
-    print(f"WEEX USDT perpetual base assets mapped: {len(symbol_map)}")
 
-    # Pump/Dump is scanned independently across liquid WEEX contracts.
-    # Alpha membership is an additional discovery source, not a prerequisite.
-    all_tickers = exchange.fetch_tickers()
-    market_rows = []
-    for base, symbols in symbol_map.items():
-        for symbol in symbols:
-            ticker = all_tickers.get(symbol) or {}
-            quote_volume = safe_float(ticker.get("quoteVolume"))
-            if quote_volume <= 0:
-                quote_volume = safe_float(ticker.get("baseVolume")) * safe_float(ticker.get("last"))
-            if quote_volume > 0:
-                market_rows.append((symbol, base, ticker, quote_volume))
-    market_rows.sort(key=lambda row: row[3], reverse=True)
-    selected_rows = market_rows[:MAX_MARKET_SYMBOLS]
-    # Ensure Alpha assets are not excluded just because they are below the
-    # general market-volume cutoff.
-    selected_symbols = {row[0] for row in selected_rows}
-    for base in alpha_tokens:
-        for symbol in symbol_map.get(base, []):
-            if symbol not in selected_symbols:
-                ticker = all_tickers.get(symbol) or {}
-                quote_volume = safe_float(ticker.get("quoteVolume"))
-                if quote_volume <= 0:
-                    quote_volume = safe_float(ticker.get("baseVolume")) * safe_float(ticker.get("last"))
-                if quote_volume > 0:
-                    selected_rows.append((symbol, base, ticker, quote_volume))
-                    selected_symbols.add(symbol)
+    # Analyze USDT-margined perpetuals on each venue. Binance spot-only
+    # listings are excluded so every alert has a corresponding futures market.
+    selected_rows = []
+    for venue, exchange in exchanges.items():
+        try:
+            symbol_map = build_symbol_map(exchange)
+            print(f"{venue} active USDT perpetual bases mapped: {len(symbol_map)}")
+            all_tickers = exchange.fetch_tickers()
+            market_rows = []
+            for base, symbols in symbol_map.items():
+                for symbol in symbols:
+                    ticker = all_tickers.get(symbol) or {}
+                    quote_volume = safe_float(ticker.get("quoteVolume"))
+                    if quote_volume <= 0:
+                        quote_volume = safe_float(ticker.get("baseVolume")) * safe_float(ticker.get("last"))
+                    if quote_volume > 0:
+                        market_rows.append((venue, symbol, base, ticker, quote_volume))
+            market_rows.sort(key=lambda row: row[4], reverse=True)
+            venue_rows = market_rows[:MAX_MARKET_SYMBOLS]
+            selected_keys = {(row[0], row[1]) for row in venue_rows}
+            for base in alpha_tokens:
+                for symbol in symbol_map.get(base, []):
+                    if (venue, symbol) not in selected_keys:
+                        ticker = all_tickers.get(symbol) or {}
+                        quote_volume = safe_float(ticker.get("quoteVolume"))
+                        if quote_volume <= 0:
+                            quote_volume = safe_float(ticker.get("baseVolume")) * safe_float(ticker.get("last"))
+                        if quote_volume > 0:
+                            venue_rows.append((venue, symbol, base, ticker, quote_volume))
+                            selected_keys.add((venue, symbol))
+            selected_rows.extend((exchange, *row) for row in venue_rows)
+        except Exception as error:
+            print(f"{venue} market discovery error: {error}")
 
+    print(f"Total selected venue/contract pairs: {len(selected_rows)}")
     candidates = []
-    for symbol, base, ticker, quote_volume in selected_rows:
+    diagnostics = {
+        "market_pairs": len(selected_rows),
+        "event_candidates": 0,
+        "alpha_candidates": 0,
+        "rejected": {},
+        "analysis_errors": 0,
+    }
+    for exchange, venue, symbol, base, ticker, quote_volume in selected_rows:
         try:
             alpha_member = base in alpha_tokens
             event = detect_market_event(exchange, symbol)
@@ -415,9 +442,15 @@ def main():
                 and event
                 and event["volume_ratio"] >= ALPHA_MIN_VOLUME_SPIKE
             )
+            if event_active:
+                diagnostics["event_candidates"] += 1
+            if alpha_active:
+                diagnostics["alpha_candidates"] += 1
             if not event_active and not alpha_active:
                 continue
             candidates.append({
+                "venue": venue,
+                "exchange": exchange,
                 "base": base,
                 "symbol": symbol,
                 "token": alpha_tokens.get(base),
@@ -427,7 +460,8 @@ def main():
                 "volume": quote_volume,
             })
         except Exception as error:
-            print("Candidate data error", symbol, error)
+            diagnostics["rejected"]["market data error"] = diagnostics["rejected"].get("market data error", 0) + 1
+            print(f"Candidate data error {venue} {symbol}: {error}")
 
     candidates.sort(key=lambda row: (
         bool(row["event"] and row["event"].get("event")),
@@ -438,14 +472,22 @@ def main():
 
     signals = []
     for index, candidate in enumerate(candidates, 1):
-        symbol = candidate["symbol"]
-        print(f'[{index}/{len(candidates)}] Deep analysis: {symbol}')
+        venue, symbol = candidate["venue"], candidate["symbol"]
+        print(f"[{index}/{len(candidates)}] Deep analysis: {venue} {symbol}")
         try:
-            result = analyze_fast_setup(exchange, symbol, candidate['event'])
+            result, rejection = analyze_fast_setup(
+                candidate["exchange"], symbol, candidate["event"]
+            )
+            if rejection:
+                diagnostics["rejected"][rejection] = diagnostics["rejected"].get(rejection, 0) + 1
+                print(f"Rejected {venue} {symbol}: {rejection}")
+                continue
             setup = score_setup(result, candidate["event"], candidate["alpha_member"])
             if not setup or setup["rating"] < MIN_RATING:
+                diagnostics["rejected"]["rating/score filter"] = diagnostics["rejected"].get("rating/score filter", 0) + 1
                 continue
             item = {
+                "venue": venue,
                 "symbol": symbol,
                 "side": setup["side"],
                 "rating": setup["rating"],
@@ -459,7 +501,8 @@ def main():
             }
             signals.append(item)
         except Exception as error:
-            print("Deep analysis error", symbol, error)
+            diagnostics["analysis_errors"] += 1
+            print(f"Deep analysis error {venue} {symbol}: {error}")
 
     signals.sort(key=lambda row: (
         row["rating"], row["votes"],
@@ -471,7 +514,7 @@ def main():
     for item in signals:
         plan = item["plan"]
         key = "|".join([
-            item["symbol"], item["side"],
+            item["venue"], item["symbol"], item["side"],
             str(plan.get("entry_timeframe")), str(int(time.time()) // 900),
         ])
         if key in state["sent_keys"]:
@@ -482,13 +525,14 @@ def main():
             sent += 1
         state["sent_keys"].append(key)
         outcomes.append({
+            "venue": item["venue"],
             "symbol": item["symbol"],
             "side": item["side"],
             "entry": safe_float(plan.get("entry")),
             "stop_loss": safe_float(plan.get("stop_loss")),
             "take_profit": safe_float(plan.get("take_profit")),
             "risk_reward": safe_float(plan.get("risk_reward")),
-            "source": "BINANCE_ALPHA + " + "+".join(item["source_reasons"]),
+            "source": item["venue"] + " | BINANCE_ALPHA + " + "+".join(item["source_reasons"]),
             "rating": item["rating"],
             "status": "OPEN",
             "created_at": item["created_at"],
@@ -500,7 +544,7 @@ def main():
 
     # Bound state size while retaining recent deduplication keys.
     state["sent_keys"] = state.get("sent_keys", [])[-5000:]
-    update_outcomes(exchange, outcomes)
+    update_outcomes(exchanges, outcomes)
     save_json(STATE_FILE, state)
     save_json(OUTCOME_FILE, outcomes)
 
@@ -508,12 +552,17 @@ def main():
     report = (
         "ASTRA | ALPHA / PUMP-DUMP REVIEW\n"
         f"Alpha tokens: {len(alpha_tokens)}\n"
+        f"Venues scanned: {', '.join(exchanges.keys())}\n"
+        f"Market pairs checked: {diagnostics['market_pairs']}\n"
+        f"Event candidates: {diagnostics['event_candidates']} | Alpha candidates: {diagnostics['alpha_candidates']}\n"
         f"Candidates analyzed: {len(candidates)}\n"
         f"Confirmed setups: {len(signals)}\n"
         f"New alerts sent: {sent}\n"
         f'Open tracked: {summary["open"]}\n'
         f'Closed TP1: {summary["wins"]} | SL: {summary["losses"]}\n'
         f'Observed TP1 hit rate: {summary["win_rate_pct"] if summary["win_rate_pct"] is not None else "n/a"}%\n'
+        "Rejection reasons: " + (", ".join(f"{k}={v}" for k, v in sorted(diagnostics["rejected"].items())) or "none") + "\n"
+        f"Analysis errors: {diagnostics['analysis_errors']}\n"
         "Performance is based on periodic ticker observations, not guaranteed intrabar fills."
     )
     print("\n" + report)
