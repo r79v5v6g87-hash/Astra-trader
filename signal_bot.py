@@ -318,7 +318,7 @@ def build_signal(exchange,symbol):
 
     signal_ms=int(cache["15m"][-1][0])
     monitor_start_ms=signal_ms+15*60*1000-1
-    reasons=[]; warnings=[]
+    reasons=["5m retest confirmed; EMA20 extension {:.2f} ATR".format(entry_check["extension_atr"])]; warnings=[]
     opposite = "SELL" if side == "BUY" else "BUY"
     if higher_1h == opposite and higher_4h == opposite:
         warnings.append("Both 1h and 4h oppose this reversal setup; require exceptional lower-timeframe confirmation")
