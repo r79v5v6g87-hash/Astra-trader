@@ -114,6 +114,7 @@ def analyze_timeframe(exchange, symbol, timeframe):
             "take_profit": result.get("take_profit"),
             "risk_reward": result.get("risk_reward"),
             "reasons": result.get("reasons", []),
+            "warnings": result.get("warnings", []),
             "reason": result.get("reason")
         }
 
