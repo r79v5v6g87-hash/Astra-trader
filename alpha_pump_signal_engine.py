@@ -189,8 +189,9 @@ def analyze_fast_setup(exchange, symbol, event):
         if side not in ("BUY", "SELL"):
             continue
 
-        # 5m needs 15m direction confirmation; 1h may be neutral but not opposite.
-        if timeframe == "5m" and entry_15m.get("signal") != side:
+        # 5m entries may proceed when 15m is neutral (WAIT), but never
+        # against an explicit 15m opposite signal. The 1h veto remains below.
+        if timeframe == "5m" and entry_15m.get("signal") in ("BUY", "SELL") and entry_15m.get("signal") != side:
             continue
         if trend_1h.get("signal") in ("BUY", "SELL") and trend_1h.get("signal") != side:
             continue
@@ -252,8 +253,8 @@ def analyze_fast_setup(exchange, symbol, event):
         return candidates[0], None
 
     if entry_5m.get("signal") in ("BUY", "SELL"):
-        if entry_15m.get("signal") != entry_5m.get("signal"):
-            return None, "5m rejected: 15m trend does not confirm"
+        if entry_15m.get("signal") in ("BUY", "SELL") and entry_15m.get("signal") != entry_5m.get("signal"):
+            return None, "5m rejected: 15m trend opposes entry"
         if trend_1h.get("signal") in ("BUY", "SELL") and trend_1h.get("signal") != entry_5m.get("signal"):
             return None, "5m rejected: 1h trend opposes entry"
         return None, "5m rejected: score/volume-or-structure/plan/RR filter"
@@ -476,6 +477,7 @@ def main():
         "event_candidates": 0,
         "alpha_candidates": 0,
         "rejected": {},
+        "unsupported_markets": 0,
         "analysis_errors": 0,
     }
     for exchange, venue, symbol, base, ticker, quote_volume in selected_rows:
@@ -508,8 +510,14 @@ def main():
                 "volume": quote_volume,
             })
         except Exception as error:
-            diagnostics["rejected"]["market data error"] = diagnostics["rejected"].get("market data error", 0) + 1
-            print(f"Candidate data error {venue} {symbol}: {error}")
+            error_text = str(error)
+            # Some WEEX-listed tokenized assets are not supported by its candle endpoint.
+            if "-1142" in error_text or "Parameter 'symbol' is invalid" in error_text:
+                diagnostics["unsupported_markets"] += 1
+                print(f"Unsupported candle market skipped {venue} {symbol}: {error_text}")
+            else:
+                diagnostics["rejected"]["market data error"] = diagnostics["rejected"].get("market data error", 0) + 1
+                print(f"Candidate data error {venue} {symbol}: {error_text}")
 
     # Pump/Dump event alerts are independent from trade setup approval.
     event_alerts_sent = 0
@@ -642,6 +650,7 @@ def main():
         f'Closed TP1: {summary["wins"]} | SL: {summary["losses"]}\n'
         f'Observed TP1 hit rate: {summary["win_rate_pct"] if summary["win_rate_pct"] is not None else "n/a"}%\n'
         "Rejection reasons: " + (", ".join(f"{k}={v}" for k, v in sorted(diagnostics["rejected"].items())) or "none") + "\n"
+        f"Unsupported candle markets skipped: {diagnostics['unsupported_markets']}\n"
         f"Analysis errors: {diagnostics['analysis_errors']}\n"
         "Performance is based on periodic ticker observations, not guaranteed intrabar fills."
     )
