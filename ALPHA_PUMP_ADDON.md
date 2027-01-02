@@ -9,11 +9,11 @@ workflow on the default branch.
 - Reads Binance's public Alpha token directory.
 - Matches Alpha token symbols to active WEEX USDT perpetual contracts.
 - Scans liquid WEEX USDT perpetual contracts independently for 5-minute pump/dump activity using closed candles and relative volume. Binance Alpha assets are also checked, including Alpha assets outside the general volume shortlist.
-- Sends matching assets to Astra's existing multi-timeframe SMC/price-action
-  engine. Alpha membership or a pump/dump event is a discovery trigger only;
-  it never forces a LONG or SHORT.
-- Requires the existing 3-of-4 timeframe confirmation, valid trade plan,
-  and at least 1:2 risk/reward.
+- Uses a lighter confirmation path: 15m is the entry timeframe, while 1h
+  only blocks a clearly opposite signal. It checks score, volume, and at
+  least one price-structure/SMC clue, plus a valid trade plan and 1:2 R:R.
+  Alpha membership or a pump/dump event finds the asset; it never forces a
+  LONG or SHORT.
 - Sends manual-only Telegram setups with Entry, Stop Loss, TP1 and rating.
 - Keeps a separate JSONL signal journal and outcome tracker.
 
