@@ -17,6 +17,8 @@ Astra is an experimental crypto market research and **manual signal** system. It
 - Scans WEEX USDT perpetual markets using closed candles.
 - Price action and SMC are primary; indicators and volume are supporting evidence.
 - Sends candidate LONG/SHORT setups with entry, stop-loss and up to four take-profit levels.
+- Applies a 5m anti-chase/retest filter: rejects overextended trigger candles and requires a directional EMA20 or reclaimed-level retest before publishing.
+- Records entry extension, 5m ATR, candle impulse size and retest evidence in each signal for later diagnostics.
 - Tracks published setups, including those outside the current volume-ranked universe.
 - Sends Telegram updates for TP1–TP4, stop-loss, expiry and ambiguous same-candle events.
 - Keeps a persistent outcome journal. Ambiguous candles are not counted as wins or losses.
