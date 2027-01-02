@@ -716,6 +716,35 @@ def analyze_market(df):
     bullish_rejection = lower_wick >= max(body * 1.5, atr * 0.15) and float(last["close_position"]) >= 0.65
     bearish_rejection = upper_wick >= max(body * 1.5, atr * 0.15) and float(last["close_position"]) <= 0.35
 
+    # Strong close-location + range expansion identifies real displacement
+    # breakouts; an inside-bar break adds a separate continuation trigger.
+    body_ratio = body / candle_range
+    bullish_momentum = (
+        curr_bull and body_ratio >= 0.65
+        and float(last["close_position"]) >= 0.80
+        and candle_range >= atr * 1.05
+    )
+    bearish_momentum = (
+        curr_bear and body_ratio >= 0.65
+        and float(last["close_position"]) <= 0.20
+        and candle_range >= atr * 1.05
+    )
+    two_back = df.iloc[-3]
+    inside_previous = (
+        float(previous["high"]) <= float(two_back["high"])
+        and float(previous["low"]) >= float(two_back["low"])
+    )
+    bullish_inside_break = (
+        inside_previous and curr_bull
+        and float(last["close"]) > float(previous["high"])
+        and float(last["close_position"]) >= 0.70
+    )
+    bearish_inside_break = (
+        inside_previous and curr_bear
+        and float(last["close"]) < float(previous["low"])
+        and float(last["close_position"]) <= 0.30
+    )
+
     if bullish_engulf:
         buy += 2
         reasons.append("Bullish engulfing price action")
@@ -728,6 +757,18 @@ def analyze_market(df):
     if bearish_rejection:
         sell += 2
         reasons.append("Bearish rejection candle")
+    if bullish_momentum:
+        buy += 2
+        reasons.append("Bullish momentum breakout price action")
+    if bearish_momentum:
+        sell += 2
+        reasons.append("Bearish momentum breakout price action")
+    if bullish_inside_break:
+        buy += 2
+        reasons.append("Bullish inside-bar breakout price action")
+    if bearish_inside_break:
+        sell += 2
+        reasons.append("Bearish inside-bar breakout price action")
 
     # Displacement is a price-action confirmation, not an indicator vote.
     if last["bullish_displacement"]:
