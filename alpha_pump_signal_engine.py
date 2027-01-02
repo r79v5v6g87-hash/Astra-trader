@@ -152,94 +152,199 @@ def safe_float(value, default=0.0):
 
 
 def detect_market_event(exchange, symbol):
-    """Legacy-style multi-horizon pump/dump detector; alerting is not gated by entry approval."""
-    candles = exchange.fetch_ohlcv(symbol, timeframe="15m", limit=120)
-    if not candles or len(candles) < 30:
+    """Fast anomaly + multi-timeframe pump/dump detector; alerts never depend on entry approval."""
+    def closed_candles(timeframe, limit, minimum):
+        try:
+            rows = exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
+            rows = rows[:-1] if rows and len(rows) > 1 else []
+            return rows if len(rows) >= minimum else []
+        except Exception as error:
+            print(f"Fast event data unavailable {symbol} {timeframe}: {error}")
+            return []
+
+    def pct_change(rows, bars_back):
+        if len(rows) <= bars_back:
+            return 0.0
+        old = safe_float(rows[-1 - bars_back][4])
+        new = safe_float(rows[-1][4])
+        return (new / old - 1.0) * 100.0 if old > 0 else 0.0
+
+    def median(values):
+        clean = sorted(value for value in values if value > 0)
+        if not clean:
+            return 0.0
+        middle = len(clean) // 2
+        return clean[middle] if len(clean) % 2 else (clean[middle - 1] + clean[middle]) / 2.0
+
+    # 1m candles expose the first abnormal activity; 15m candles preserve
+    # the legacy 1h/4h/24h context. 5m is fetched only for fast candidates.
+    one = closed_candles("1m", 80, 35)
+    fifteen = closed_candles("15m", 120, 30)
+    if not fifteen:
         return None
-    # Use closed candles only; keep enough history for the 24h measurement.
-    closed = candles[:-1]
-    if len(closed) < 30:
+
+    last15 = fifteen[-1]
+    close15 = safe_float(last15[4])
+    open15 = safe_float(last15[1])
+    if close15 <= 0 or open15 <= 0:
         return None
-    last = closed[-1]
-    previous = closed[-2]
-    close = safe_float(last[4])
-    open_price = safe_float(last[1])
-    if close <= 0 or open_price <= 0:
+
+    change_15m = pct_change(fifteen, 1)
+    change_1h = pct_change(fifteen, 4)
+    change_4h = pct_change(fifteen, 16)
+    change_24h = pct_change(fifteen, 96) if len(fifteen) >= 97 else None
+
+    prior15 = fifteen[-21:-1]
+    baseline15 = sum(safe_float(row[5]) for row in prior15) / max(len(prior15), 1)
+    volume_ratio_15m = safe_float(last15[5]) / baseline15 if baseline15 > 0 else 0.0
+    high15 = max(safe_float(row[2]) for row in prior15)
+    low15 = min(safe_float(row[3]) for row in prior15)
+    breakout15_up = close15 > high15
+    breakout15_down = close15 < low15
+    range15 = max(safe_float(last15[2]) - safe_float(last15[3]), 1e-12)
+    body15 = abs(close15 - open15) / range15
+    close_pos15 = (close15 - safe_float(last15[3])) / range15
+    strong15_up = open15 < close15 and body15 >= 0.55 and close_pos15 >= 0.70
+    strong15_down = close15 < open15 and body15 >= 0.55 and close_pos15 <= 0.30
+
+    change_1m = change_3m = volume_ratio_1m = volume_ratio_3m = 0.0
+    breakout1m_up = breakout1m_down = False
+    strong1m_up = strong1m_down = False
+    fast_rows_ok = bool(one)
+    if one:
+        last1 = one[-1]
+        close1 = safe_float(last1[4])
+        open1 = safe_float(last1[1])
+        change_1m = pct_change(one, 1)
+        change_3m = pct_change(one, 3)
+        base_volumes = [safe_float(row[5]) for row in one[-33:-3]]
+        baseline1 = median(base_volumes)
+        volume_ratio_1m = safe_float(last1[5]) / baseline1 if baseline1 > 0 else 0.0
+        recent3 = sum(safe_float(row[5]) for row in one[-3:])
+        volume_ratio_3m = recent3 / (baseline1 * 3.0) if baseline1 > 0 else 0.0
+        prior1 = one[-23:-3]
+        if prior1:
+            breakout1m_up = close1 > max(safe_float(row[2]) for row in prior1)
+            breakout1m_down = close1 < min(safe_float(row[3]) for row in prior1)
+        range1 = max(safe_float(last1[2]) - safe_float(last1[3]), 1e-12)
+        body1 = abs(close1 - open1) / range1
+        close_pos1 = (close1 - safe_float(last1[3])) / range1
+        strong1m_up = open1 < close1 and body1 >= 0.55 and close_pos1 >= 0.70
+        strong1m_down = close1 < open1 and body1 >= 0.55 and close_pos1 <= 0.30
+
+    # Avoid extra API calls for quiet markets. 5m confirmation is requested
+    # only after a meaningful 1m volume or price anomaly appears.
+    fast_candidate = fast_rows_ok and (
+        abs(change_3m) >= 0.35 or volume_ratio_3m >= 1.8
+        or volume_ratio_1m >= 3.0 or breakout1m_up or breakout1m_down
+    )
+    change_5m = 0.0
+    five_confirms_up = five_confirms_down = False
+    if fast_candidate:
+        five = closed_candles("5m", 30, 8)
+        if five:
+            change_5m = pct_change(five, 1)
+            five_confirms_up = change_5m > 0.15
+            five_confirms_down = change_5m < -0.15
+
+    # Select direction from the earliest reliable movement; the slower
+    # horizons confirm context but do not veto a legitimate early warning.
+    fast_direction = 1 if (change_3m >= 0.35 or change_1m >= 0.25) else (
+        -1 if (change_3m <= -0.35 or change_1m <= -0.25) else 0
+    )
+    if fast_direction == 0:
+        if change_15m >= 1.0:
+            fast_direction = 1
+        elif change_15m <= -1.0:
+            fast_direction = -1
+    if fast_direction == 0:
         return None
-    def move_from(index):
-        base = safe_float(closed[index][4])
-        return (close / base - 1.0) * 100.0 if base > 0 else 0.0
-    change_15m = move_from(-2)
-    change_1h = move_from(-5) if len(closed) >= 5 else 0.0
-    change_4h = move_from(-17) if len(closed) >= 17 else 0.0
-    change_24h = move_from(-97) if len(closed) >= 97 else None
-    prior = closed[-21:-1]
-    baseline_volume = sum(safe_float(row[5]) for row in prior) / max(len(prior), 1)
-    volume_ratio = safe_float(last[5]) / baseline_volume if baseline_volume > 0 else 0.0
-    prior_high = max(safe_float(row[2]) for row in prior)
-    prior_low = min(safe_float(row[3]) for row in prior)
-    breakout_up = close > prior_high
-    breakout_down = close < prior_low
-    candle_range = max(safe_float(last[2]) - safe_float(last[3]), 1e-12)
-    body_ratio = abs(close - open_price) / candle_range
-    close_position = (close - safe_float(last[3])) / candle_range
+
+    direction = "UP" if fast_direction > 0 else "DOWN"
+    breakout = (breakout1m_up or breakout15_up) if direction == "UP" else (breakout1m_down or breakout15_down)
+    strong_close = (strong1m_up or strong15_up) if direction == "UP" else (strong1m_down or strong15_down)
+    five_confirms = five_confirms_up if direction == "UP" else five_confirms_down
+    fifteen_confirms = change_15m > 0 if direction == "UP" else change_15m < 0
+    hourly_confirms = change_1h > 0 if direction == "UP" else change_1h < 0
+
+    fast_score = 0
+    if abs(change_1m) >= 0.25 or abs(change_3m) >= 0.50: fast_score += 1
+    if abs(change_3m) >= 1.00: fast_score += 1
+    if volume_ratio_1m >= 3.0: fast_score += 1
+    if volume_ratio_3m >= 2.0: fast_score += 2
+    if volume_ratio_3m >= 4.0: fast_score += 1
+    if breakout: fast_score += 1
+    if strong_close: fast_score += 1
+    if five_confirms: fast_score += 1
+    if fifteen_confirms: fast_score += 1
+    if hourly_confirms: fast_score += 1
+    fast_score = min(fast_score, 8)
+
+    # Keep the previous 5% multi-horizon confirmation rule, while adding
+    # a separate earlier watch based on abnormal 1m/3m volume and price action.
     moves = {"15m": change_15m, "1h": change_1h, "4h": change_4h}
     if change_24h is not None:
         moves["24h"] = change_24h
-    pump_windows = {k: v for k, v in moves.items() if v >= 5.0}
-    dump_windows = {k: v for k, v in moves.items() if v <= -5.0}
-    direction = None
-    trigger_window = None
-    trigger_move = 0.0
-    if pump_windows and change_15m > 0:
-        direction = "UP"
-        trigger_window, trigger_move = max(pump_windows.items(), key=lambda x: x[1])
-    elif dump_windows and change_15m < 0:
-        direction = "DOWN"
-        trigger_window, trigger_move = min(dump_windows.items(), key=lambda x: x[1])
-    strong_close = body_ratio >= 0.60 and (
-        close_position >= 0.65 if direction == "UP" else close_position <= 0.35
-    )
-    breakout = breakout_up if direction == "UP" else breakout_down
-    confirmed = bool(direction and volume_ratio >= 1.8 and (breakout or strong_close))
-    # Retain an early watch path so smaller developing moves are not silently lost.
-    if not confirmed:
-        short_move = change_15m
-        if abs(short_move) >= 1.0 and volume_ratio >= 1.2:
-            direction = "UP" if short_move > 0 else "DOWN"
-            trigger_window, trigger_move = "15m", short_move
-            status = "PUMP WATCH" if direction == "UP" else "DUMP WATCH"
-        else:
-            return None
+    if direction == "UP":
+        trigger_windows = {key: value for key, value in moves.items() if value >= 5.0}
+        trigger_window, trigger_move = max(trigger_windows.items(), key=lambda x: x[1]) if trigger_windows else (None, 0.0)
+        aligned_15m = change_15m > 0
+        legacy_confirmed = bool(trigger_window and aligned_15m and max(volume_ratio_15m, volume_ratio_3m) >= 1.8 and (breakout or strong_close or five_confirms))
     else:
+        trigger_windows = {key: value for key, value in moves.items() if value <= -5.0}
+        trigger_window, trigger_move = min(trigger_windows.items(), key=lambda x: x[1]) if trigger_windows else (None, 0.0)
+        aligned_15m = change_15m < 0
+        legacy_confirmed = bool(trigger_window and aligned_15m and max(volume_ratio_15m, volume_ratio_3m) >= 1.8 and (breakout or strong_close or five_confirms))
+
+    early_watch = bool(
+        fast_score >= 4
+        and (volume_ratio_3m >= 2.0 or volume_ratio_1m >= 3.0)
+        and (abs(change_3m) >= 0.35 or breakout)
+    )
+    legacy_watch = bool(abs(change_15m) >= 1.0 and volume_ratio_15m >= 1.2)
+    if legacy_confirmed:
         status = "PUMP_CONFIRMED" if direction == "UP" else "DUMP_CONFIRMED"
-    score = 0
-    if abs(change_15m) >= 1.5: score += 1
-    if abs(change_15m) >= 3.0: score += 1
-    score += 2 if trigger_window in ("15m", "1h") else 1
-    if volume_ratio >= 1.8: score += 1
-    if volume_ratio >= 2.8: score += 1
-    if breakout: score += 1
-    if strong_close: score += 1
-    if not confirmed:
-        score = min(score, 4)
+        if not trigger_window:
+            trigger_window = "fast-flow"
+    elif early_watch:
+        status = "PUMP EARLY WATCH" if direction == "UP" else "DUMP EARLY WATCH"
+        trigger_window = "1m/3m"
+        trigger_move = change_3m
+    elif legacy_watch and aligned_15m:
+        status = "PUMP WATCH" if direction == "UP" else "DUMP WATCH"
+        trigger_window = "15m"
+        trigger_move = change_15m
+    else:
+        return None
+
     return {
         "event": "PUMP" if direction == "UP" else "DUMP",
         "status": status,
         "direction": direction,
-        "score": score,
-        "price": close,
+        "score": fast_score,
+        "price": close15,
+        "change_1m_pct": round(change_1m, 2),
+        "change_3m_pct": round(change_3m, 2),
+        "change_5m_pct": round(change_5m, 2),
         "change_15m_pct": round(change_15m, 2),
         "change_1h_pct": round(change_1h, 2),
         "change_4h_pct": round(change_4h, 2),
         "change_24h_pct": round(change_24h, 2) if change_24h is not None else None,
         "trigger_window": trigger_window,
         "trigger_move_pct": round(trigger_move, 2),
-        "volume_ratio": round(volume_ratio, 2),
+        "volume_ratio": round(max(volume_ratio_15m, volume_ratio_3m), 2),
+        "volume_ratio_1m": round(volume_ratio_1m, 2),
+        "volume_ratio_3m": round(volume_ratio_3m, 2),
         "breakout": bool(breakout),
-        "candle_timestamp": int(last[0]),
-        "warnings": ["5% movement with volume/price-action confirmation; not a guaranteed continuation or entry."] if confirmed else ["Early watch only; wait for confirmation before trading."],
+        "fast_score": fast_score,
+        "candle_timestamp": int((one[-1] if one else last15)[0]),
+        "warnings": (
+            ["5% multi-horizon move with volume/price-action confirmation; not a guaranteed continuation or entry."]
+            if legacy_confirmed else
+            ["Early anomaly watch from 1m/3m activity; confirmation still required before any trade."]
+        ),
     }
+
 
 def build_symbol_map(exchange):
     markets = exchange.load_markets()
@@ -657,7 +762,10 @@ def main():
             f'Price at alert: {fmt(event.get("price"))}',
             f'Time (UTC candle): {event.get("candle_timestamp")}',
             f'Score: {event.get("score")}/8',
+            f'1m change: {fmt(event.get("change_1m_pct"))}%',
+            f'3m change: {fmt(event.get("change_3m_pct"))}%',
             f'15m change: {fmt(event.get("change_15m_pct"))}%',
+            f'1m/3m volume ratio: {fmt(event.get("volume_ratio_1m"))}x / {fmt(event.get("volume_ratio_3m"))}x',
             f'1h change: {fmt(event.get("change_1h_pct"))}%',
             f'4h change: {fmt(event.get("change_4h_pct"))}%',
             f'24h change: {fmt(event.get("change_24h_pct"))}%',
