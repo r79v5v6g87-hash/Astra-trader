@@ -798,6 +798,7 @@
     "alert_price": 39.554,
     "reported": [
       "1H",
+      "24H",
       "4H"
     ],
     "created_at": "2027-01-01T16:30:46.284830+00:00"
@@ -1262,7 +1263,9 @@
     "score": 6,
     "alert_timestamp_ms": 1798901100000,
     "alert_price": 5.419,
-    "reported": [],
+    "reported": [
+      "1H"
+    ],
     "created_at": "2027-01-02T15:08:58.349289+00:00"
   },
   "MAGMA/USDT:USDT:DOWN:1798903800000": {
@@ -1314,5 +1317,15 @@
     "alert_price": 0.04766,
     "reported": [],
     "created_at": "2027-01-02T15:58:50.039801+00:00"
+  },
+  "TRADOOR/USDT:USDT:DOWN:1798906500000": {
+    "symbol": "TRADOOR/USDT:USDT",
+    "direction": "DOWN",
+    "status": "DUMP_CONFIRMED",
+    "score": 5,
+    "alert_timestamp_ms": 1798906500000,
+    "alert_price": 0.5889,
+    "reported": [],
+    "created_at": "2027-01-02T16:32:37.176281+00:00"
   }
 }
