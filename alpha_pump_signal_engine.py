@@ -249,8 +249,9 @@ def detect_market_event(exchange, symbol):
 
     # Select direction from the earliest reliable movement; the slower
     # horizons confirm context but do not veto a legitimate early warning.
-    fast_direction = 1 if (change_3m >= 0.35 or change_1m >= 0.25) else (
-        -1 if (change_3m <= -0.35 or change_1m <= -0.25) else 0
+    volume_led_move = volume_ratio_3m >= 3.0 and abs(change_1m) >= 0.12
+    fast_direction = 1 if (change_3m >= 0.35 or change_1m >= 0.25 or (volume_led_move and change_1m > 0)) else (
+        -1 if (change_3m <= -0.35 or change_1m <= -0.25 or (volume_led_move and change_1m < 0)) else 0
     )
     if fast_direction == 0:
         if change_15m >= 1.0:
@@ -299,7 +300,7 @@ def detect_market_event(exchange, symbol):
     early_watch = bool(
         fast_score >= 4
         and (volume_ratio_3m >= 2.0 or volume_ratio_1m >= 3.0)
-        and (abs(change_3m) >= 0.35 or breakout)
+        and (abs(change_3m) >= 0.35 or breakout or (volume_ratio_3m >= 3.0 and abs(change_1m) >= 0.12))
     )
     legacy_watch = bool(abs(change_15m) >= 1.0 and volume_ratio_15m >= 1.2)
     if legacy_confirmed:
@@ -880,7 +881,7 @@ def main():
         f"Candidates analyzed: {len(candidates)}\n"
         f"Confirmed setups: {len(signals)}\n"
         f"New futures signals sent: {sent}\n"
-        f"Pump/Dump event alerts sent: {event_alerts_sent}\n"
+        f"Pump/Dump event alerts sent: {event_alerts_sent} | Binance Alpha watch alerts sent: {alpha_alerts_sent}\n"
         f'Open tracked: {summary["open"]}\n'
         f'Closed TP1: {summary["wins"]} | SL: {summary["losses"]}\n'
         f'Observed TP1 hit rate: {summary["win_rate_pct"] if summary["win_rate_pct"] is not None else "n/a"}%\n'
